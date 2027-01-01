@@ -122,6 +122,19 @@
   will-change: transform, opacity;
 }
 
+@keyframes gentleLockShake {
+  0%, 100% { transform: rotate(0deg); }
+  15% { transform: rotate(-10deg); }
+  30% { transform: rotate(9deg); }
+  45% { transform: rotate(-6deg); }
+  60% { transform: rotate(4deg); }
+  75% { transform: rotate(0deg); }
+}
+
+.animate-lock-shake {
+  animation: gentleLockShake 0.85s ease-in-out 0.2s both;
+}
+
 .animate-hand-draw {
   stroke-dasharray: 320;
   stroke-dashoffset: 320;

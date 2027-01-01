@@ -46,6 +46,7 @@ import {
 import { ShieldAlert, Lock } from 'lucide-react';
 import { Button, LoadingState } from './components/ui';
 import { HelpBot } from './components/HelpBot';
+import { FallingPetals } from './components/FallingPetals';
 import { UserRole } from './types';
 
 const queryClient = new QueryClient({
@@ -60,15 +61,39 @@ const AccessErrorScreen: React.FC<{
   primaryTo: string;
   onSignOut?: () => void;
 }> = ({ code, title, message, primaryLabel, primaryTo, onSignOut }) => (
-  <div className="paper-bg flex min-h-screen items-center justify-center p-6">
-    <div className="w-full max-w-md rounded-2xl border border-red-200 bg-white p-8 text-center shadow-[0_14px_38px_rgba(28,25,23,0.08)]">
-      <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-600 ring-1 ring-red-200">
-        {code === '401' ? <Lock className="h-7 w-7" /> : <ShieldAlert className="h-7 w-7" />}
+  <div className="paper-bg relative flex min-h-screen items-center justify-center overflow-hidden p-6">
+    <FallingPetals count={14} />
+
+    <div className="animate-fade-in-up relative z-10 w-full max-w-md rounded-2xl border border-red-200/90 bg-white/95 p-8 text-center shadow-[0_18px_46px_rgba(28,25,23,0.09)] backdrop-blur-sm">
+      <div className="relative mx-auto mb-5 flex h-16 w-16 items-center justify-center">
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-2xl bg-red-400/20" />
+        <div className="animate-lock-shake relative flex h-16 w-16 items-center justify-center rounded-2xl bg-red-50 text-red-600 ring-1 ring-red-200">
+          {code === '401' ? <Lock className="h-7 w-7" /> : <ShieldAlert className="h-7 w-7" />}
+        </div>
       </div>
-      <p className="text-xs font-bold uppercase tracking-[0.2em] text-red-600">Error {code}</p>
-      <h1 className="font-display mt-2 text-2xl font-semibold text-[#1C1917]">{title}</h1>
-      <p className="mt-2.5 text-sm leading-relaxed text-[#57534E]">{message}</p>
-      <div className="mt-6 flex flex-wrap justify-center gap-2.5">
+
+      <p
+        className="animate-fade-in-up text-xs font-bold uppercase tracking-[0.2em] text-red-600"
+        style={{ animationDelay: '100ms' }}
+      >
+        Error {code}
+      </p>
+      <h1
+        className="animate-fade-in-up font-display mt-2 text-2xl font-semibold text-[#1C1917]"
+        style={{ animationDelay: '180ms' }}
+      >
+        {title}
+      </h1>
+      <p
+        className="animate-fade-in-up mt-2.5 text-sm leading-relaxed text-[#57534E]"
+        style={{ animationDelay: '260ms' }}
+      >
+        {message}
+      </p>
+      <div
+        className="animate-fade-in-up mt-6 flex flex-wrap justify-center gap-2.5"
+        style={{ animationDelay: '340ms' }}
+      >
         <a href={primaryTo}>
           <Button>{primaryLabel}</Button>
         </a>
