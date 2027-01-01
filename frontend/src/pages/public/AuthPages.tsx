@@ -214,7 +214,7 @@ const AuthSidePanel: React.FC = () => {
     </div>
 
     <div className="relative z-10 flex items-center justify-between border-t border-[#FAF8F4]/15 pt-5 text-xs text-emerald-200/75">
-      <span>English · తెలుగు · हिन्दी · தமிழ்</span>
+      <span>English · తెలుగు · हिन्दी · தமிழ் · ಕನ್ನಡ · മലയാളം</span>
       <Link to="/" className="inline-flex items-center gap-1.5 font-medium text-[#FAF8F4] hover:text-[#FCD34D]">
         <ArrowLeft className="h-3.5 w-3.5" /> {t('back_home')}
       </Link>
@@ -335,6 +335,8 @@ export const LoginPage: React.FC = () => {
                 <option value="te">తెలుగు</option>
                 <option value="hi">हिन्दी</option>
                 <option value="ta">தமிழ்</option>
+                <option value="kn">ಕನ್ನಡ</option>
+                <option value="ml">മലയാളം</option>
               </select>
             </div>
             <Link
@@ -521,7 +523,7 @@ export const RegisterPage: React.FC = () => {
     role: defaultRole as 'customer' | 'worker',
     locality: 'Madhapur',
     district: 'Hyderabad',
-    preferred_language: 'en' as 'en' | 'te' | 'hi' | 'ta',
+    preferred_language: 'en' as 'en' | 'te' | 'hi' | 'ta' | 'kn' | 'ml',
   });
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -627,13 +629,15 @@ export const RegisterPage: React.FC = () => {
                 <label className="mb-1 block text-xs font-semibold text-slate-700">Preferred Language</label>
                 <select
                   value={form.preferred_language}
-                  onChange={(e) => setForm({ ...form, preferred_language: e.target.value as 'en' | 'te' | 'hi' | 'ta' })}
+                  onChange={(e) => setForm({ ...form, preferred_language: e.target.value as 'en' | 'te' | 'hi' | 'ta' | 'kn' | 'ml' })}
                   className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:border-[#14532D] focus:outline-none focus:ring-2 focus:ring-[#16A34A]/20"
                 >
                   <option value="en">English</option>
                   <option value="te">తెలుగు (Telugu)</option>
                   <option value="hi">हिन्दी (Hindi)</option>
                   <option value="ta">தமிழ் (Tamil)</option>
+                  <option value="kn">ಕನ್ನಡ (Kannada)</option>
+                  <option value="ml">മലയാളം (Malayalam)</option>
                 </select>
               </div>
             </div>

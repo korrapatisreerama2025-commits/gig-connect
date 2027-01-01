@@ -163,7 +163,8 @@ export const WorkerOffersPage: React.FC = () => {
     const utter = new SpeechSynthesisUtterance(
       `${o.title}. Category: ${o.category_name}. Locality: ${o.locality}. Date: ${o.scheduled_date} at ${o.scheduled_time}. Offered pay: rupees ${o.offered_amount}.`
     );
-    utter.lang = lang === 'te' ? 'te-IN' : lang === 'hi' ? 'hi-IN' : lang === 'ta' ? 'ta-IN' : 'en-IN';
+    utter.lang =
+      lang === 'te' ? 'te-IN' : lang === 'hi' ? 'hi-IN' : lang === 'ta' ? 'ta-IN' : lang === 'kn' ? 'kn-IN' : lang === 'ml' ? 'ml-IN' : 'en-IN';
     window.speechSynthesis.speak(utter);
   };
 
@@ -595,6 +596,9 @@ export const WorkerLearningPage: React.FC = () => {
           <option value="en">English</option>
           <option value="te">తెలుగు (Telugu)</option>
           <option value="hi">हिन्दी (Hindi)</option>
+          <option value="ta">தமிழ் (Tamil)</option>
+          <option value="kn">ಕನ್ನಡ (Kannada)</option>
+          <option value="ml">മലയാളം (Malayalam)</option>
         </select>
       </div>
 

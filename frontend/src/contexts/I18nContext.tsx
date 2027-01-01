@@ -12,7 +12,7 @@ const I18nContext = createContext<I18nContextValue | null>(null);
 export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [lang, setLangState] = useState<Lang>(() => {
     const saved = localStorage.getItem('gig_connect_lang') as Lang | null;
-    return saved === 'te' || saved === 'hi' || saved === 'ta' ? saved : 'en';
+    return saved === 'te' || saved === 'hi' || saved === 'ta' || saved === 'kn' || saved === 'ml' ? saved : 'en';
   });
 
   const setLang = (next: Lang) => {

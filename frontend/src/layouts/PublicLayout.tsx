@@ -65,6 +65,8 @@ export const PublicLayout: React.FC = () => {
                 <option value="te">తెలుగు</option>
                 <option value="hi">हिन्दी</option>
                 <option value="ta">தமிழ்</option>
+                <option value="kn">ಕನ್ನಡ</option>
+                <option value="ml">മലയാളം</option>
               </select>
             </div>
             {user ? (
@@ -124,6 +126,8 @@ export const PublicLayout: React.FC = () => {
                   <option value="te">తెలుగు</option>
                   <option value="hi">हिन्दी</option>
                   <option value="ta">தமிழ்</option>
+                  <option value="kn">ಕನ್ನಡ</option>
+                  <option value="ml">മലയാളം</option>
                 </select>
                 <Link to={user ? dashPath : '/login'} onClick={() => setMenuOpen(false)}>
                   <Button size="sm">{user ? t('dashboard') : t('login')}</Button>

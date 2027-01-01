@@ -214,6 +214,8 @@ export const DashboardLayout: React.FC = () => {
                 <option value="te">తెలుగు</option>
                 <option value="hi">हिन्दी</option>
                 <option value="ta">தமிழ்</option>
+                <option value="kn">ಕನ್ನಡ</option>
+                <option value="ml">മലയാളം</option>
               </select>
             </div>
 

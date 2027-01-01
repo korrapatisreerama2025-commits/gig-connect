@@ -6,7 +6,7 @@ export interface User {
   phone?: string | null;
   full_name: string;
   role: UserRole;
-  preferred_language: 'en' | 'te' | 'hi' | 'ta';
+  preferred_language: 'en' | 'te' | 'hi' | 'ta' | 'kn' | 'ml';
   is_active: boolean;
   is_verified: boolean;
   avatar_url?: string | null;

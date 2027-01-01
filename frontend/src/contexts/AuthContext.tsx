@@ -15,7 +15,7 @@ interface AuthContextValue {
     role: 'customer' | 'worker';
     locality: string;
     district?: string;
-    preferred_language?: 'en' | 'te' | 'hi' | 'ta';
+    preferred_language?: 'en' | 'te' | 'hi' | 'ta' | 'kn' | 'ml';
   }) => Promise<User>;
   logout: () => void;
   refreshUser: () => Promise<void>;
@@ -72,7 +72,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     role: 'customer' | 'worker';
     locality: string;
     district?: string;
-    preferred_language?: 'en' | 'te' | 'hi' | 'ta';
+    preferred_language?: 'en' | 'te' | 'hi' | 'ta' | 'kn' | 'ml';
   }): Promise<User> => {
     const data = await apiRequest<{ access_token: string; user: User }>('/auth/register', {
       method: 'POST',

@@ -28,7 +28,7 @@ class RegisterRequest(BaseModel):
     role: str = Field("customer", pattern="^(customer|worker)$")
     locality: str = Field("Madhapur", max_length=120)
     district: str = Field("Hyderabad", max_length=120)
-    preferred_language: str = Field("en", pattern="^(en|te|hi|ta)$")
+    preferred_language: str = Field("en", pattern="^(en|te|hi|ta|kn|ml)$")
 
 
 class LoginRequest(BaseModel):
