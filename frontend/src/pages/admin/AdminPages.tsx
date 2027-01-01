@@ -590,6 +590,42 @@ export const AdminAuditLogsPage: React.FC = () => {
       <div className="mb-6 grid gap-6 lg:grid-cols-2">
         <Card>
           <h3 className="mb-3 text-sm font-bold text-[#0F172A]">Broadcast Cooperative Notification</h3>
+          <div className="mb-3 flex flex-wrap gap-1.5">
+            {[
+              {
+                label: 'Monsoon Safety',
+                title: 'Monsoon Electrical & Travel Safety Advisory',
+                message: 'Please carry insulated gloves, avoid exposed outdoor wiring during heavy rain, and confirm arrival times with customers.',
+              },
+              {
+                label: 'Skill Workshop',
+                title: 'Free Weekend Skill-Upgrade Workshop',
+                message: 'Join this Saturday’s hands-on cooperative session on safe appliance diagnostics and customer communication. Zero fees.',
+              },
+              {
+                label: 'Co-op Meeting',
+                title: 'Monthly Cooperative General Body Meeting',
+                message: 'All workers and members are invited to review fairness audits, rate guides, and locality demand plans this Sunday at 10 AM.',
+              },
+              {
+                label: 'New Trade',
+                title: 'Onboarding New Local Skilled Trades',
+                message: 'We are welcoming solar technicians, RO filter specialists, and painters in Madhapur, Gachibowli, and Secunderabad.',
+              },
+            ].map((tpl) => (
+              <button
+                key={tpl.label}
+                type="button"
+                onClick={() => {
+                  setTitle(tpl.title);
+                  setMessage(tpl.message);
+                }}
+                className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-[#14532D] transition-colors hover:bg-emerald-100"
+              >
+                + {tpl.label}
+              </button>
+            ))}
+          </div>
           {sentInfo && <AlertBanner tone="success" className="mb-3">{sentInfo}</AlertBanner>}
           <form onSubmit={sendBroadcast} className="space-y-3">
             <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Announcement title" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />

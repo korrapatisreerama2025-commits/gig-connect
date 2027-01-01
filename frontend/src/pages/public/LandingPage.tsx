@@ -42,38 +42,38 @@ const PILLARS = [
   {
     num: '01',
     icon: <Scale className="h-5 w-5 text-[#14532D]" />,
-    title: 'Fair Opportunity Distribution',
-    desc: 'We check how work is shared across every locality and trade so newer workers get a genuine chance to build steady livelihoods.',
+    title: 'Fair Opportunity & Comparison',
+    desc: 'Compare verified local workers side-by-side on rate, rating, distance, and skills while equity audits keep work fairly shared.',
   },
   {
     num: '02',
     icon: <ShieldCheck className="h-5 w-5 text-[#B45309]" />,
-    title: 'Human-Checked Welfare',
-    desc: 'When a worker goes weeks without offers or faces repeated cancellations, a real cooperative coordinator steps in — never an algorithm.',
+    title: 'Human-Checked Welfare & Checklists',
+    desc: 'Built-in safety checklists, penalty-free shift grids, and human-reviewed welfare alerts support every worker — never opaque bans.',
   },
   {
     num: '03',
     icon: <Sparkles className="h-5 w-5 text-[#14532D]" />,
-    title: 'Honest Draft Estimates',
-    desc: 'Upload a photo of a leak or fault to see a rough cost breakdown and questions to confirm before a worker quotes the final price.',
+    title: 'Photo-Pinned AI Estimates',
+    desc: 'Upload a photo, drop numbered pins on the exact issue spot, and get an honest zero-commission draft estimate before booking.',
   },
   {
     num: '04',
     icon: <Award className="h-5 w-5 text-[#B45309]" />,
-    title: 'Practical Skill Growth',
-    desc: 'Short, friendly quizzes paired with plain-language safety and repair lessons in English, Telugu, and Hindi.',
+    title: 'Skill Growth in 6 Languages',
+    desc: 'Assessments, income-growth lessons, and full navigation in English, Telugu, Hindi, Tamil, Kannada, and Malayalam.',
   },
   {
     num: '05',
     icon: <Check className="h-5 w-5 text-[#14532D]" />,
-    title: 'Before & After Proof',
-    desc: 'Every completed job records notes and photos so households and workers share the same honest record.',
+    title: 'Before & After Proof Slider',
+    desc: 'Compare completion photos with an interactive drag slider, download printable receipts, and sync appointments via .ics calendar.',
   },
   {
     num: '06',
     icon: <MapPin className="h-5 w-5 text-[#B45309]" />,
-    title: 'Built for Rural Localities',
-    desc: 'Demand maps show which villages need more plumbers, electricians, or mechanics next month.',
+    title: 'Live Hyderabad Location Discovery',
+    desc: 'One-tap GPS reverse-geocoding shows your real area name, nearby worker distances, and locality demand forecasts.',
   },
 ];
 
@@ -81,57 +81,57 @@ const WORKER_STORIES = [
   {
     initials: 'RK',
     name: 'Ravi Kumar',
-    role: 'Plumber & Electrician, Shadnagar',
-    quote: 'Nobody here fines me if I have to say no to a job that is too far. I can plan my week around my family and still earn honestly.',
+    role: 'Plumber & Electrician, Madhapur',
+    quote: 'Nobody here fines me if I say no to a job that is too far. The weekly shift grid lets me plan around my family honestly.',
   },
   {
     initials: 'SB',
     name: 'Sunita Bai',
-    role: 'Home Care & Gardening, Shadnagar',
-    quote: 'Finishing the short safety quiz gave me my verified mark. Now new families feel comfortable inviting me inside their homes.',
+    role: 'Home Care & Gardening, Gachibowli',
+    quote: 'Uploading my certificate and finishing the safety quiz earned my verified mark. Now families trust booking me directly.',
   },
   {
     initials: 'MG',
     name: 'Mahesh Goud',
-    role: 'Carpenter & Mason, Farooqnagar',
-    quote: 'Taking a quick photo before and after the repair ended all arguments about what work was actually done.',
+    role: 'Carpenter & Mason, Kukatpally',
+    quote: 'Using the before-and-after photo slider ended every misunderstanding about what repair work was actually completed.',
   },
   {
     initials: 'LN',
     name: 'Lakshmi Narayana',
-    role: 'Electrical Specialist, Kothur',
-    quote: 'Work requests come straight with clear village landmarks and fair local rates. No surprise platform deductions.',
+    role: 'Electrical Specialist, Secunderabad',
+    quote: 'Work requests come with pinned issue photos, clear landmarks, and a downloadable monthly earnings statement.',
   },
   {
     initials: 'FA',
     name: 'Farhan Ahmed',
-    role: 'Vehicle & Appliance Repair, Kothur',
-    quote: 'The diagnostic checklist helped me carry the right spare parts on the first visit and finish repairs faster.',
+    role: 'Vehicle & Appliance Repair, LB Nagar',
+    quote: 'The pre-visit safety checklist and .ics calendar alerts helped me carry the right spare parts on the very first visit.',
   },
   {
     initials: 'RY',
     name: 'Ramesh Yadav',
-    role: 'Plumbing & Masonry, Nandigama',
-    quote: 'Reading the job details in Telugu saves me time and helps me explain the fix clearly to the homeowner.',
+    role: 'Plumbing & Masonry, Banjara Hills',
+    quote: 'Switching the app to Telugu and tapping Read Aloud on job offers makes everything simple to understand on the go.',
   },
 ];
 
 const FAQS = [
   [
-    'Do workers get penalized for declining a job?',
-    'Never. There are no fines, shadow-bans, or rating drops for turning down a booking that does not fit your schedule or travel distance.',
+    'Do workers get penalized for declining a job or taking leave?',
+    'Never. There are no fines, shadow-bans, or rating drops for declining an unsuitable offer or blocking rest days in the weekly shift grid.',
   ],
   [
-    'Is the AI photo estimate the final bill?',
-    'No — it is only a rough starting guide listing assumptions and questions. A skilled worker or cooperative admin must review and approve any official quote.',
+    'Is the AI photo estimate or rate calculator the final bill?',
+    'No — both are transparent starting guides with zero platform cut. A skilled worker or cooperative admin must confirm any official quote.',
   ],
   [
-    'How are disagreements resolved?',
-    'Both the customer and worker can view messages and completion photos. A human cooperative administrator reviews everything and logs the final decision.',
+    'How do you verify completed work and resolve disagreements?',
+    'Workers complete a pre-visit safety checklist and upload before/after photos viewable with a drag comparison slider. A human cooperative admin reviews everything if a dispute arises.',
   ],
   [
-    'Which languages can I use?',
-    'You can switch between English, Telugu (తెలుగు), and Hindi (हिन्दी) at any time from the top bar.',
+    'Which languages and smart tools are included?',
+    'Switch anytime between English, Telugu, Hindi, Tamil, Kannada, and Malayalam — plus live GPS area detection, side-by-side worker comparison, auto-saved drafts, Ctrl+K quick jump, and desktop alerts.',
   ],
 ];
 
@@ -217,10 +217,10 @@ export const LandingPage: React.FC = () => {
             </div>
 
             <div className="animate-fade-in-up mt-10 flex flex-wrap gap-x-8 gap-y-2 border-t border-[#E7E5E4] pt-6 text-xs font-medium text-[#57534E]" style={{ animationDelay: '320ms' }}>
-              <span>6 Rural Localities</span>
+              <span>6 Hyderabad Localities</span>
               <span>10 Skilled Trades</span>
-              <span>English · తెలుగు · हिन्दी</span>
-              <span>Human-Reviewed Fairness</span>
+              <span>6 Languages Supported</span>
+              <span>Zero Commission · .ics Sync</span>
             </div>
           </div>
 

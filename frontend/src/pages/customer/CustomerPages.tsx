@@ -38,6 +38,7 @@ import { BookingCalendar } from '../../components/BookingCalendar';
 import { DetectedLocation, detectBrowserLocation } from '../../utils/location';
 import { BeforeAfterSlider } from '../../components/BeforeAfterSlider';
 import { PhotoAnnotator } from '../../components/PhotoAnnotator';
+import { downloadBookingIcs } from '../../utils/calendar';
 
 /* ---------------- Customer Overview ---------------- */
 export const CustomerOverview: React.FC = () => {
@@ -1131,6 +1132,9 @@ export const CustomerBookingDetailPage: React.FC = () => {
   const [disputeReason, setDisputeReason] = useState('');
   const [disputeDesc, setDisputeDesc] = useState('');
   const [showDispute, setShowDispute] = useState(false);
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [cancelReason, setCancelReason] = useState('Schedule changed');
+  const [cancelNote, setCancelNote] = useState('');
   const [feedback, setFeedback] = useState('');
   const [receiptData, setReceiptData] = useState<any | null>(null);
   const [paymentOrder, setPaymentOrder] = useState<any | null>(null);
@@ -1154,6 +1158,21 @@ export const CustomerBookingDetailPage: React.FC = () => {
     });
     setFeedback('Completion confirmed! You can now submit a review.');
     queryClient.invalidateQueries({ queryKey: ['booking', id] });
+  };
+
+  const handleCancelBooking = async () => {
+    await apiRequest(`/bookings/${id}/status`, {
+      method: 'POST',
+      body: JSON.stringify({
+        status: 'CANCELLED',
+        note: `Reason: ${cancelReason}${cancelNote.trim() ? ` — ${cancelNote.trim()}` : ''}`,
+      }),
+    });
+    setShowCancelModal(false);
+    setCancelNote('');
+    setFeedback(`Booking cancelled (${cancelReason}). No cooperative penalty applied.`);
+    queryClient.invalidateQueries({ queryKey: ['booking', id] });
+    queryClient.invalidateQueries({ queryKey: ['bookings'] });
   };
 
   const handleSendMessage = async (e: React.FormEvent) => {
@@ -1335,12 +1354,53 @@ export const CustomerBookingDetailPage: React.FC = () => {
                   Pay ₹{booking.agreed_amount} (UPI / Razorpay)
                 </Button>
               )}
+              <Button variant="outline" onClick={() => downloadBookingIcs(booking)}>
+                <CalendarCheck className="h-4 w-4" /> Add to Calendar (.ics)
+              </Button>
+              {['REQUESTED', 'MATCHING', 'OFFERED', 'ACCEPTED'].includes(booking.status) && (
+                <Button variant="outline" onClick={() => setShowCancelModal(true)}>
+                  Cancel Booking
+                </Button>
+              )}
               {['ACCEPTED', 'IN_PROGRESS', 'COMPLETION_REVIEW'].includes(booking.status) && (
                 <Button variant="outline" onClick={() => setShowDispute((v) => !v)}>
                   <ShieldAlert className="h-4 w-4 text-red-500" /> Raise Dispute
                 </Button>
               )}
             </div>
+
+            <Modal open={showCancelModal} title="Cancel Booking" onClose={() => setShowCancelModal(false)}>
+              <div className="space-y-4 text-sm text-[#44403C]">
+                <p className="text-xs text-slate-600">Select an optional reason to help improve cooperative scheduling and demand planning:</p>
+                <div className="flex flex-wrap gap-2">
+                  {['Schedule changed', 'Issue resolved', 'Need different date', 'Booked by mistake', 'Price mismatch'].map((reason) => (
+                    <button
+                      key={reason}
+                      type="button"
+                      onClick={() => setCancelReason(reason)}
+                      className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                        cancelReason === reason
+                          ? 'border-[#14532D] bg-[#14532D] text-white'
+                          : 'border-stone-200 bg-[#FAF8F4] text-stone-700 hover:border-[#14532D]/40'
+                      }`}
+                    >
+                      {reason}
+                    </button>
+                  ))}
+                </div>
+                <textarea
+                  rows={2}
+                  value={cancelNote}
+                  onChange={(e) => setCancelNote(e.target.value)}
+                  placeholder="Optional extra note..."
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                />
+                <div className="flex justify-end gap-2 border-t border-stone-100 pt-3">
+                  <Button size="sm" variant="outline" onClick={() => setShowCancelModal(false)}>Keep Booking</Button>
+                  <Button size="sm" variant="danger" onClick={handleCancelBooking}>Confirm Cancellation</Button>
+                </div>
+              </div>
+            </Modal>
 
             {paymentOrder && (
               <AlertBanner tone={paymentOrder.configured ? 'success' : 'warning'} className="mt-4">

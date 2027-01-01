@@ -14,6 +14,13 @@ export const PublicServicesPage: React.FC = () => {
     queryKey: ['public-categories'],
     queryFn: () => apiRequest('/services/categories'),
   });
+  const [calcCatId, setCalcCatId] = useState('');
+  const [calcHours, setCalcHours] = useState(2);
+  const [calcUrgency, setCalcUrgency] = useState<'normal' | 'urgent'>('normal');
+  const activeCat = categories.find((c) => c.id === calcCatId) || categories[0];
+  const labourBase = activeCat ? Math.round(activeCat.base_rate * (calcHours / 2)) : 0;
+  const urgencyFee = calcUrgency === 'urgent' ? Math.round(labourBase * 0.2) : 0;
+  const estimatedTotal = labourBase + urgencyFee;
   return (
     <div className="mx-auto max-w-[1440px] px-6 py-14 sm:px-10 lg:px-14">
       <ScrollReveal className="mb-10 flex flex-wrap items-end justify-between gap-4 border-b border-[#E7E5E4] pb-6">
@@ -32,7 +39,75 @@ export const PublicServicesPage: React.FC = () => {
       {isLoading ? (
         <LoadingState />
       ) : (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <>
+          {activeCat && (
+            <ScrollReveal className="mb-8 rounded-2xl border border-[#14532D]/15 bg-white p-6 shadow-[0_6px_22px_rgba(28,25,23,0.04)]">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#B45309]">
+                    Transparent Rate Estimator
+                  </p>
+                  <h2 className="font-display text-xl font-semibold text-[#1C1917]">
+                    Zero-Commission Cost Breakdown
+                  </h2>
+                </div>
+                <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-[#14532D]">
+                  ₹0 platform cut · 100% goes to worker
+                </span>
+              </div>
+              <div className="grid gap-4 md:grid-cols-12 md:items-end">
+                <div className="md:col-span-4">
+                  <label className="mb-1 block text-xs font-medium text-stone-600">Select Trade</label>
+                  <select
+                    value={activeCat.id}
+                    onChange={(e) => setCalcCatId(e.target.value)}
+                    className="w-full rounded-lg border border-stone-300 bg-[#FAF8F4] px-3 py-2 text-sm text-[#1C1917]"
+                  >
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>{c.name} (Base ₹{c.base_rate})</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="md:col-span-3">
+                  <label className="mb-1 flex justify-between text-xs font-medium text-stone-600">
+                    <span>Estimated Hours</span>
+                    <strong className="tabular-nums text-[#14532D]">{calcHours} hr{calcHours > 1 ? 's' : ''}</strong>
+                  </label>
+                  <input
+                    type="range"
+                    min={1}
+                    max={8}
+                    value={calcHours}
+                    onChange={(e) => setCalcHours(Number(e.target.value))}
+                    className="w-full accent-[#14532D]"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="mb-1 block text-xs font-medium text-stone-600">Priority</label>
+                  <select
+                    value={calcUrgency}
+                    onChange={(e) => setCalcUrgency(e.target.value as 'normal' | 'urgent')}
+                    className="w-full rounded-lg border border-stone-300 bg-[#FAF8F4] px-3 py-2 text-sm text-[#1C1917]"
+                  >
+                    <option value="normal">Standard</option>
+                    <option value="urgent">Same-day (+20%)</option>
+                  </select>
+                </div>
+                <div className="rounded-xl bg-[#FAF8F4] px-4 py-3 text-right md:col-span-3">
+                  <p className="text-[11px] font-medium text-stone-500">
+                    Labour ₹{labourBase} {urgencyFee > 0 ? `+ Urgency ₹${urgencyFee}` : ''} · Fee ₹0
+                  </p>
+                  <p className="tabular-nums font-display text-2xl font-semibold text-[#14532D]">
+                    ₹{estimatedTotal}
+                  </p>
+                </div>
+              </div>
+              <p className="mt-3 text-[11px] text-stone-500">
+                Illustrative local cooperative estimate only. Materials and final scope are always confirmed by your worker before work begins.
+              </p>
+            </ScrollReveal>
+          )}
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {categories.map((cat, idx) => (
             <ScrollReveal key={cat.id} delayMs={idx * 45}>
               <div className="flex h-full flex-col justify-between rounded-2xl bg-white p-6 shadow-[0_6px_22px_rgba(28,25,23,0.04)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_12px_30px_rgba(20,83,45,0.08)]">
@@ -75,6 +150,7 @@ export const PublicServicesPage: React.FC = () => {
             </ScrollReveal>
           ))}
         </div>
+        </>
       )}
     </div>
   );

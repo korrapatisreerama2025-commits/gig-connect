@@ -37,6 +37,7 @@ import {
   StatusBadge,
 } from '../../components/ui';
 import { BookingCalendar } from '../../components/BookingCalendar';
+import { downloadBookingIcs } from '../../utils/calendar';
 
 /* ---------------- Worker Overview ---------------- */
 export const WorkerOverview: React.FC = () => {
@@ -244,6 +245,31 @@ export const WorkerJobsPage: React.FC = () => {
   const [notes, setNotes] = useState('');
   const [beforeFile, setBeforeFile] = useState<File | null>(null);
   const [afterFile, setAfterFile] = useState<File | null>(null);
+  const CHECKLIST_ITEMS = [
+    'Tools & spare parts packed',
+    'Safety gear / PPE ready',
+    'Scope & rate confirmed with customer',
+    'Work area cleaned after job',
+    'Before & after proof photos taken',
+  ];
+  const [checkState, setCheckState] = useState<Record<string, Record<number, boolean>>>(() => {
+    try {
+      const saved = localStorage.getItem('gig_connect_worker_checklists');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+  const toggleCheck = (bookingId: string, idx: number) => {
+    setCheckState((prev) => {
+      const next = {
+        ...prev,
+        [bookingId]: { ...(prev[bookingId] || {}), [idx]: !prev[bookingId]?.[idx] },
+      };
+      localStorage.setItem('gig_connect_worker_checklists', JSON.stringify(next));
+      return next;
+    });
+  };
   const [msg, setMsg] = useState('');
 
   const handleStart = async (id: string) => {
@@ -314,8 +340,11 @@ export const WorkerJobsPage: React.FC = () => {
                   </div>
                   <p className="mt-1 text-xs text-slate-500">{b.reference_code} • {b.customer_name} • {b.locality} • {b.scheduled_date}</p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-bold text-[#14532D]">₹{b.agreed_amount}</span>
+                  <Button size="sm" variant="outline" onClick={() => downloadBookingIcs(b)}>
+                    .ics
+                  </Button>
                   {b.status === 'ACCEPTED' && (
                     <Button size="sm" variant="secondary" onClick={() => handleStart(b.id)}>Start Job</Button>
                   )}
@@ -326,6 +355,30 @@ export const WorkerJobsPage: React.FC = () => {
                   )}
                 </div>
               </div>
+
+              {['ACCEPTED', 'IN_PROGRESS'].includes(b.status) && (
+                <div className="mt-3 rounded-lg border border-stone-200 bg-[#FAF8F4] p-3">
+                  <div className="mb-2 flex items-center justify-between text-[11px] font-semibold text-[#1C1917]">
+                    <span>Pre-Visit &amp; Safety Checklist</span>
+                    <span className="text-[#14532D]">
+                      {CHECKLIST_ITEMS.filter((_, idx) => checkState[b.id]?.[idx]).length}/{CHECKLIST_ITEMS.length} done
+                    </span>
+                  </div>
+                  <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+                    {CHECKLIST_ITEMS.map((label, idx) => (
+                      <label key={label} className="flex cursor-pointer items-center gap-2 text-xs text-stone-700">
+                        <input
+                          type="checkbox"
+                          checked={!!checkState[b.id]?.[idx]}
+                          onChange={() => toggleCheck(b.id, idx)}
+                          className="rounded border-stone-300 text-[#14532D]"
+                        />
+                        <span className={checkState[b.id]?.[idx] ? 'line-through text-stone-400' : ''}>{label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {selectedId === b.id && (
                 <form onSubmit={handleSubmitProof} className="mt-4 space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
