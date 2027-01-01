@@ -1,0 +1,18 @@
+{
+  "name": "GIG CONNECT — Cooperative Local Services",
+  "short_name": "GIG CONNECT",
+  "description": "Connect with verified local service workers, transparent pricing, and fair cooperative work.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF8F4",
+  "theme_color": "#14532D",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

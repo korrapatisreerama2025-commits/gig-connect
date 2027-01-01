@@ -1,0 +1,1 @@
+"""GIG CONNECT backend package."""
