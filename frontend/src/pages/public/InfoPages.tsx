@@ -4,10 +4,12 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, CheckCircle2, Mail, MapPin, Phone, ShieldCheck, Wrench } from 'lucide-react';
 import { apiRequest } from '../../services/api';
 import { ServiceCategory } from '../../types';
+import { useAuth } from '../../contexts/AuthContext';
 import { AlertBanner, Button, LoadingState } from '../../components/ui';
 import { ScrollReveal } from '../../components/ScrollReveal';
 
 export const PublicServicesPage: React.FC = () => {
+  const { user } = useAuth();
   const { data: categories = [], isLoading } = useQuery<ServiceCategory[]>({
     queryKey: ['public-categories'],
     queryFn: () => apiRequest('/services/categories'),
@@ -64,7 +66,7 @@ export const PublicServicesPage: React.FC = () => {
                   </div>
                 </div>
                 <Link
-                  to={`/customer/services?category=${cat.id}`}
+                  to={user ? `/customer/services?category=${cat.id}` : '/login'}
                   className="mt-5 inline-flex items-center gap-1.5 border-t border-stone-100 pt-3.5 text-xs font-semibold text-[#14532D] hover:underline"
                 >
                   Find available workers <ArrowRight className="h-3.5 w-3.5" />

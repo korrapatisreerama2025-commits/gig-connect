@@ -20,6 +20,7 @@ import {
 import { apiRequest } from '../../services/api';
 import { ServiceCategory } from '../../types';
 import { useI18n } from '../../contexts/I18nContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../../components/ui';
 import { CardSlideshow } from '../../components/CardSlideshow';
 import { ScrollProgressBar, ScrollReveal } from '../../components/ScrollReveal';
@@ -134,6 +135,7 @@ const FAQS = [
 
 export const LandingPage: React.FC = () => {
   const { t } = useI18n();
+  const { user } = useAuth();
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const { data: categories = [] } = useQuery<ServiceCategory[]>({
     queryKey: ['public-categories'],
@@ -273,7 +275,7 @@ export const LandingPage: React.FC = () => {
               <div className="mt-5 flex items-center justify-between text-xs">
                 <span className="text-[#78716C]">Zero penalty for declining jobs</span>
                 <Link
-                  to="/customer/services"
+                  to={user ? '/customer/services' : '/login'}
                   className="inline-flex items-center gap-1 font-semibold text-[#14532D] hover:underline"
                 >
                   Browse workers <ArrowRight className="h-3.5 w-3.5" />
@@ -347,7 +349,7 @@ export const LandingPage: React.FC = () => {
               </Link>
             }
             renderItem={(cat) => (
-              <Link to={`/customer/services?category=${cat.id}`} className="block h-full">
+              <Link to={user ? `/customer/services?category=${cat.id}` : '/login'} className="block h-full">
                 <div className="flex h-full flex-col justify-between rounded-xl bg-[#FAF8F4] p-6 transition-all duration-250 hover:-translate-y-1 hover:bg-[#F3EFE6]">
                   <div>
                     <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#14532D] text-[#FAF8F4]">
