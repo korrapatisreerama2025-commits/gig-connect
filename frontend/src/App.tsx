@@ -47,6 +47,7 @@ import { ShieldAlert, Lock } from 'lucide-react';
 import { Button, LoadingState } from './components/ui';
 import { HelpBot } from './components/HelpBot';
 import { FallingPetals } from './components/FallingPetals';
+import { NotFoundPage } from './pages/public/NotFoundPage';
 import { UserRole } from './types';
 
 const queryClient = new QueryClient({
@@ -215,7 +216,7 @@ export function App() {
                 <Route path="audit-logs" element={<AdminAuditLogsPage />} />
               </Route>
 
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Routes>
             <HelpBot />
           </BrowserRouter>

@@ -135,6 +135,18 @@
   animation: gentleLockShake 0.85s ease-in-out 0.2s both;
 }
 
+/* Cozy deep-forest night mode */
+html.dark-theme {
+  filter: invert(0.92) hue-rotate(180deg);
+}
+
+html.dark-theme img,
+html.dark-theme video,
+html.dark-theme svg[role='img'],
+html.dark-theme .leaflet-container {
+  filter: invert(1) hue-rotate(180deg);
+}
+
 .animate-hand-draw {
   stroke-dasharray: 320;
   stroke-dashoffset: 320;

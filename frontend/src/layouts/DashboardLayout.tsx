@@ -30,6 +30,7 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { useI18n } from '../contexts/I18nContext';
 import { apiRequest } from '../services/api';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { NotificationItem } from '../types';
 import { Lang } from '../utils/i18n';
 
@@ -78,6 +79,7 @@ export const DashboardLayout: React.FC = () => {
   const queryClient = useQueryClient();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [dismissedBannerId, setDismissedBannerId] = useState<string | null>(null);
 
   const { data: notifData } = useQuery<{ unread_count: number; items: NotificationItem[] }>({
     queryKey: ['notifications'],
@@ -199,6 +201,7 @@ export const DashboardLayout: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2.5">
+            <ThemeToggle />
             <span className="hidden rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 sm:inline-flex">
               Demo Data
             </span>
@@ -282,6 +285,29 @@ export const DashboardLayout: React.FC = () => {
         </header>
 
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
+          {(() => {
+            const latestAnn = (notifData?.items || []).find(
+              (n) => n.notification_type === 'announcement' && n.id !== dismissedBannerId
+            );
+            if (!latestAnn) return null;
+            return (
+              <div className="mb-5 flex items-start justify-between gap-3 rounded-xl border border-amber-200 bg-[#FEF3C7]/75 px-4 py-3 text-sm text-[#78350F]">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#B45309]">Cooperative Announcement</p>
+                  <p className="mt-0.5 font-semibold text-[#1C1917]">{latestAnn.title}</p>
+                  <p className="text-xs text-[#57534E]">{latestAnn.message}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDismissedBannerId(latestAnn.id)}
+                  className="rounded-lg p-1 text-[#92400E] hover:bg-amber-200/50"
+                  aria-label="Dismiss announcement"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            );
+          })()}
           <Outlet />
         </main>
       </div>

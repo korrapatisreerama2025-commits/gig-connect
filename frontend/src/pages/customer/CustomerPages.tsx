@@ -56,6 +56,11 @@ export const CustomerOverview: React.FC = () => {
         subtitle="Search verified local workers, track active bookings, or generate an AI-assisted draft quote."
         actions={
           <>
+            <Link to="/customer/services?available=1">
+              <Button className="bg-[#B45309] text-white hover:bg-[#92400E]">
+                Need Help Now?
+              </Button>
+            </Link>
             <Link to="/customer/request"><Button variant="secondary"><Sparkles className="h-4 w-4" /> AI Estimate & Request</Button></Link>
             <Link to="/customer/services"><Button><Search className="h-4 w-4" /> Find Services</Button></Link>
           </>
@@ -122,7 +127,7 @@ export const CustomerServicesPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [categoryId, setCategoryId] = useState(params.get('category') || '');
   const [locality, setLocality] = useState('');
-  const [availableOnly, setAvailableOnly] = useState(false);
+  const [availableOnly, setAvailableOnly] = useState(params.get('available') === '1');
   const [userCoords, setUserCoords] = useState<{ lat: number; lon: number } | null>(null);
   const [radiusKm, setRadiusKm] = useState('');
   const [locLoading, setLocLoading] = useState(false);

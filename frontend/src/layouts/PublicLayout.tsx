@@ -4,6 +4,7 @@ import { Globe, Handshake, Menu, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useI18n } from '../contexts/I18nContext';
 import { Button } from '../components/ui';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { Lang } from '../utils/i18n';
 
 export const BrandLogo: React.FC<{ light?: boolean }> = ({ light = false }) => (
@@ -53,6 +54,7 @@ export const PublicLayout: React.FC = () => {
           </nav>
 
           <div className="hidden items-center gap-2.5 md:flex">
+            <ThemeToggle />
             <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5">
               <Globe className="h-3.5 w-3.5 text-slate-500" />
               <select
