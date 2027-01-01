@@ -43,7 +43,8 @@ import {
   AdminVerificationsPage,
   AdminWelfarePage,
 } from './pages/admin/AdminPages';
-import { LoadingState } from './components/ui';
+import { ShieldAlert, Lock } from 'lucide-react';
+import { Button, LoadingState } from './components/ui';
 import { HelpBot } from './components/HelpBot';
 import { UserRole } from './types';
 
@@ -51,11 +52,64 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 10000 } },
 });
 
+const AccessErrorScreen: React.FC<{
+  code: '401' | '403';
+  title: string;
+  message: string;
+  primaryLabel: string;
+  primaryTo: string;
+  onSignOut?: () => void;
+}> = ({ code, title, message, primaryLabel, primaryTo, onSignOut }) => (
+  <div className="paper-bg flex min-h-screen items-center justify-center p-6">
+    <div className="w-full max-w-md rounded-2xl border border-red-200 bg-white p-8 text-center shadow-[0_14px_38px_rgba(28,25,23,0.08)]">
+      <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-600 ring-1 ring-red-200">
+        {code === '401' ? <Lock className="h-7 w-7" /> : <ShieldAlert className="h-7 w-7" />}
+      </div>
+      <p className="text-xs font-bold uppercase tracking-[0.2em] text-red-600">Error {code}</p>
+      <h1 className="font-display mt-2 text-2xl font-semibold text-[#1C1917]">{title}</h1>
+      <p className="mt-2.5 text-sm leading-relaxed text-[#57534E]">{message}</p>
+      <div className="mt-6 flex flex-wrap justify-center gap-2.5">
+        <a href={primaryTo}>
+          <Button>{primaryLabel}</Button>
+        </a>
+        {onSignOut ? (
+          <Button variant="outline" onClick={onSignOut}>Sign Out</Button>
+        ) : (
+          <a href="/">
+            <Button variant="outline">Back to Home</Button>
+          </a>
+        )}
+      </div>
+    </div>
+  </div>
+);
+
 const ProtectedRoute: React.FC<{ role: UserRole; children: React.ReactNode }> = ({ role, children }) => {
-  const { user, loading } = useAuth();
+  const { user, loading, logout } = useAuth();
   if (loading) return <LoadingState label="Checking session..." />;
-  if (!user) return <Navigate to="/login" replace />;
-  if (user.role !== role) return <Navigate to={`/${user.role}`} replace />;
+  if (!user) {
+    return (
+      <AccessErrorScreen
+        code="401"
+        title="Authentication Required"
+        message={`You cannot access /${role} without signing in first. Please log in with an authorized ${role} account.`}
+        primaryLabel="Go to Login"
+        primaryTo="/login"
+      />
+    );
+  }
+  if (user.role !== role) {
+    return (
+      <AccessErrorScreen
+        code="403"
+        title="Access Denied"
+        message={`Your current account (${user.role}) does not have permission to open /${role}. Only authorized ${role} accounts are allowed.`}
+        primaryLabel="Go to My Dashboard"
+        primaryTo={`/${user.role}`}
+        onSignOut={logout}
+      />
+    );
+  }
   return <>{children}</>;
 };
 
