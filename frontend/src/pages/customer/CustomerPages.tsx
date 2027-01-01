@@ -1153,9 +1153,40 @@ export const CustomerProfilePage: React.FC = () => {
     queryKey: ['customer-favorites'],
     queryFn: () => apiRequest('/customers/me/favorites'),
   });
+
+  const [addresses, setAddresses] = useState<{ label: string; locality: string; landmark: string }[]>(() => {
+    try {
+      const saved = localStorage.getItem('gig_connect_saved_addresses');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return [
+      { label: 'Home', locality: 'Madhapur', landmark: 'Near Image Hospitals Road' },
+      { label: 'Office', locality: 'Gachibowli', landmark: 'DLF Cyber City Gate 2' },
+    ];
+  });
+  const [addrLabel, setAddrLabel] = useState('');
+  const [addrLoc, setAddrLoc] = useState('Madhapur');
+  const [addrMark, setAddrMark] = useState('');
+
+  const addAddress = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!addrLabel.trim() || !addrMark.trim()) return;
+    const next = [...addresses, { label: addrLabel.trim(), locality: addrLoc, landmark: addrMark.trim() }];
+    setAddresses(next);
+    localStorage.setItem('gig_connect_saved_addresses', JSON.stringify(next));
+    setAddrLabel('');
+    setAddrMark('');
+  };
+
+  const removeAddress = (idx: number) => {
+    const next = addresses.filter((_, i) => i !== idx);
+    setAddresses(next);
+    localStorage.setItem('gig_connect_saved_addresses', JSON.stringify(next));
+  };
+
   return (
     <div>
-      <PageHeader title="My Profile & Saved Workers" subtitle="Manage your locality details and bookmark trusted workers." />
+      <PageHeader title="My Profile & Saved Workers" subtitle="Manage your locality details, saved addresses, and favorite workers." />
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <h3 className="mb-3 text-base font-semibold text-[#0F172A]">Account Details</h3>
@@ -1189,6 +1220,40 @@ export const CustomerProfilePage: React.FC = () => {
           )}
         </Card>
       </div>
+
+      {/* Saved Addresses Book */}
+      <Card className="mt-6">
+        <h3 className="font-display mb-3 text-lg font-semibold text-[#1C1917]">Saved Addresses (Hyderabad)</h3>
+        <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {addresses.map((a, idx) => (
+            <div key={idx} className="flex items-start justify-between rounded-xl border border-stone-200 bg-[#FAF8F4] p-3.5 text-xs">
+              <div>
+                <p className="font-bold text-[#14532D]">{a.label}</p>
+                <p className="mt-0.5 font-medium text-[#1C1917]">{a.locality}</p>
+                <p className="text-stone-500">{a.landmark}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => removeAddress(idx)}
+                className="text-stone-400 hover:text-red-600"
+                title="Delete address"
+              >
+                ×
+              </button>
+            </div>
+          ))}
+        </div>
+        <form onSubmit={addAddress} className="grid gap-2.5 border-t border-stone-100 pt-4 sm:grid-cols-4">
+          <input required value={addrLabel} onChange={(e) => setAddrLabel(e.target.value)} placeholder="Label (e.g. Parents' Home)" className="rounded-lg border border-stone-300 px-3 py-2 text-xs" />
+          <select value={addrLoc} onChange={(e) => setAddrLoc(e.target.value)} className="rounded-lg border border-stone-300 px-3 py-2 text-xs">
+            {['Madhapur', 'Gachibowli', 'Kukatpally', 'Secunderabad', 'LB Nagar', 'Banjara Hills'].map((l) => (
+              <option key={l} value={l}>{l}</option>
+            ))}
+          </select>
+          <input required value={addrMark} onChange={(e) => setAddrMark(e.target.value)} placeholder="Street / landmark" className="rounded-lg border border-stone-300 px-3 py-2 text-xs" />
+          <Button type="submit" size="sm">Save Address</Button>
+        </form>
+      </Card>
     </div>
   );
 };

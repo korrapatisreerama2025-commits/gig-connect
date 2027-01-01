@@ -720,6 +720,33 @@ export const WorkerProfilePage: React.FC = () => {
   const [editing, setEditing] = useState(false);
   const [savedMsg, setSavedMsg] = useState('');
   const [showIdCard, setShowIdCard] = useState(false);
+  const [leaveDate, setLeaveDate] = useState('');
+  const [leaveNote, setLeaveNote] = useState('');
+  const [leaves, setLeaves] = useState<{ date: string; note: string }[]>(() => {
+    try {
+      const saved = localStorage.getItem('gig_connect_worker_leaves');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const addLeave = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!leaveDate) return;
+    const next = [...leaves, { date: leaveDate, note: leaveNote.trim() || 'Personal leave (no penalty)' }];
+    setLeaves(next);
+    localStorage.setItem('gig_connect_worker_leaves', JSON.stringify(next));
+    setLeaveDate('');
+    setLeaveNote('');
+    setSavedMsg('Leave date blocked — zero cooperative penalty applied.');
+  };
+
+  const removeLeave = (idx: number) => {
+    const next = leaves.filter((_, i) => i !== idx);
+    setLeaves(next);
+    localStorage.setItem('gig_connect_worker_leaves', JSON.stringify(next));
+  };
 
   const addSkill = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -863,6 +890,32 @@ export const WorkerProfilePage: React.FC = () => {
           </div>
         </Card>
       </div>
+
+      {/* Zero-Penalty Leave / Time-Off Dates */}
+      <Card className="mt-6">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-display text-base font-semibold text-[#1C1917]">Leave &amp; Time-Off Dates</h3>
+            <p className="text-xs text-[#57534E]">Block festivals, rest days, or family events — zero penalty applied.</p>
+          </div>
+          <Badge tone="green">Penalty-Free</Badge>
+        </div>
+        {leaves.length > 0 && (
+          <div className="mb-3 flex flex-wrap gap-2">
+            {leaves.map((lv, idx) => (
+              <span key={idx} className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-[#92400E]">
+                {lv.date} · {lv.note}
+                <button type="button" onClick={() => removeLeave(idx)} className="hover:text-red-600">×</button>
+              </span>
+            ))}
+          </div>
+        )}
+        <form onSubmit={addLeave} className="flex flex-wrap gap-2">
+          <input type="date" required value={leaveDate} onChange={(e) => setLeaveDate(e.target.value)} className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs" />
+          <input value={leaveNote} onChange={(e) => setLeaveNote(e.target.value)} placeholder="Reason (optional, e.g. Festival)" className="flex-1 min-w-[180px] rounded-lg border border-stone-300 px-3 py-1.5 text-xs" />
+          <Button type="submit" size="sm" variant="outline">Block Date</Button>
+        </form>
+      </Card>
 
       {/* Printable Cooperative Worker ID Card Modal */}
       <Modal open={showIdCard} title="Digital Cooperative Member ID" onClose={() => setShowIdCard(false)}>

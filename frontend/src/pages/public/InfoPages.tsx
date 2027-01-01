@@ -45,6 +45,23 @@ export const PublicServicesPage: React.FC = () => {
                     </div>
                   </div>
                   <p className="mt-4 text-sm leading-relaxed text-[#57534E]">{cat.description}</p>
+                  {/* Visual Cooperative Fair Rate Guide */}
+                  <div className="mt-4 rounded-xl bg-[#FAF8F4] p-3">
+                    <div className="mb-1.5 flex items-center justify-between text-[11px]">
+                      <span className="font-semibold text-[#57534E]">Typical Local Rate</span>
+                      <span className="tabular-nums font-bold text-[#14532D]">
+                        ₹{Math.round(cat.base_rate * 0.85)} – ₹{Math.round(cat.base_rate * 1.45)}
+                      </span>
+                    </div>
+                    <div className="relative h-2 w-full overflow-hidden rounded-full bg-stone-200">
+                      <div className="h-full w-3/5 rounded-full bg-gradient-to-r from-[#16A34A] via-[#14532D] to-[#D97706]" style={{ marginLeft: '15%' }} />
+                    </div>
+                    <div className="mt-1 flex justify-between text-[10px] text-stone-500">
+                      <span>Simple fix</span>
+                      <span>Standard</span>
+                      <span>Complex</span>
+                    </div>
+                  </div>
                 </div>
                 <Link
                   to={`/customer/services?category=${cat.id}`}
