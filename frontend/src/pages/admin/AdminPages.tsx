@@ -140,6 +140,7 @@ export const AdminVerificationsPage: React.FC = () => {
               <th className="px-4 py-3">Email</th>
               <th className="px-4 py-3">Role</th>
               <th className="px-4 py-3">Locality</th>
+              <th className="px-4 py-3">Certificates</th>
               <th className="px-4 py-3">Verification</th>
               <th className="px-4 py-3 text-right">Actions</th>
             </tr>
@@ -151,6 +152,29 @@ export const AdminVerificationsPage: React.FC = () => {
                 <td className="px-4 py-3 text-xs text-slate-600">{u.email}</td>
                 <td className="px-4 py-3"><Badge tone={u.role === 'admin' ? 'blue' : u.role === 'worker' ? 'green' : 'slate'}>{u.role}</Badge></td>
                 <td className="px-4 py-3 text-xs text-slate-600">{u.locality}</td>
+                <td className="px-4 py-3 text-xs">
+                  {u.worker_profile_id ? (
+                    (u.certificates || []).length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {(u.certificates || []).map((c: { filename: string; url: string }, idx: number) => (
+                          <a
+                            key={idx}
+                            href={c.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-[#14532D] hover:underline"
+                          >
+                            {c.filename}
+                          </a>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="text-slate-400">None</span>
+                    )
+                  ) : (
+                    <span className="text-slate-400">—</span>
+                  )}
+                </td>
                 <td className="px-4 py-3">{u.verification_status ? <StatusBadge status={u.verification_status} /> : <span className="text-xs text-slate-400">—</span>}</td>
                 <td className="px-4 py-3 text-right">
                   {u.worker_profile_id && u.verification_status === 'pending' && (

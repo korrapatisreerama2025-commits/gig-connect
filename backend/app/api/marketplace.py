@@ -427,12 +427,47 @@ def add_my_availability(
     db: Session = Depends(get_db),
 ):
     w = current_user.worker_profile
+    existing = (
+        db.query(WorkerAvailability)
+        .filter(
+            WorkerAvailability.worker_id == w.id,
+            WorkerAvailability.day_of_week == payload.day_of_week,
+            WorkerAvailability.start_time == payload.start_time,
+            WorkerAvailability.end_time == payload.end_time,
+        )
+        .first()
+    )
+    if existing:
+        existing.is_active = True
+        db.commit()
+        return {"id": existing.id, "day_of_week": existing.day_of_week, "start_time": existing.start_time, "end_time": existing.end_time}
     slot = WorkerAvailability(worker_id=w.id, **payload.model_dump(), is_active=True)
     db.add(slot)
     db.flush()
     w.profile_completion = calculate_worker_profile_completion(w)
     db.commit()
     return {"id": slot.id, "day_of_week": slot.day_of_week, "start_time": slot.start_time, "end_time": slot.end_time}
+
+
+@workers_router.delete("/me/availability/{slot_id}")
+def delete_my_availability(
+    slot_id: str,
+    current_user: User = Depends(require_roles("worker")),
+    db: Session = Depends(get_db),
+):
+    w = current_user.worker_profile
+    slot = (
+        db.query(WorkerAvailability)
+        .filter(WorkerAvailability.id == slot_id, WorkerAvailability.worker_id == w.id)
+        .first()
+    )
+    if not slot:
+        raise HTTPException(status_code=404, detail="Availability slot not found.")
+    db.delete(slot)
+    db.flush()
+    w.profile_completion = calculate_worker_profile_completion(w)
+    db.commit()
+    return {"message": "Availability slot removed."}
 
 
 @workers_router.post("/me/certificates")

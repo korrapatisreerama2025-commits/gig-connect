@@ -730,6 +730,56 @@ export const WorkerProfilePage: React.FC = () => {
       return [];
     }
   });
+  const [shiftBusy, setShiftBusy] = useState<string | null>(null);
+  const [certUploading, setCertUploading] = useState(false);
+
+  const handleCertUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setCertUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      await apiRequest('/workers/me/certificates', { method: 'POST', body: formData });
+      setSavedMsg(`Certificate "${file.name}" uploaded for cooperative review.`);
+      await queryClient.invalidateQueries({ queryKey: ['worker-profile'] });
+    } catch (err: any) {
+      setSavedMsg(err?.message || 'Could not upload certificate. Allowed: PDF, PNG, JPG.');
+    } finally {
+      setCertUploading(false);
+      e.target.value = '';
+    }
+  };
+
+  const SHIFT_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const SHIFT_WINDOWS = [
+    { key: 'morning', label: 'Morning', range: '08:00–12:00', start: '08:00', end: '12:00' },
+    { key: 'afternoon', label: 'Afternoon', range: '12:00–16:00', start: '12:00', end: '16:00' },
+    { key: 'evening', label: 'Evening', range: '16:00–20:00', start: '16:00', end: '20:00' },
+  ];
+
+  const toggleShift = async (dayIdx: number, start: string, end: string) => {
+    const key = `${dayIdx}-${start}-${end}`;
+    setShiftBusy(key);
+    try {
+      const existing = (profile?.availability_slots || []).find(
+        (s) => s.day_of_week === dayIdx && s.start_time === start && s.end_time === end && s.is_active
+      );
+      if (existing) {
+        await apiRequest(`/workers/me/availability/${existing.id}`, { method: 'DELETE' });
+        setSavedMsg('Shift slot removed from your weekly schedule.');
+      } else {
+        await apiRequest('/workers/me/availability', {
+          method: 'POST',
+          body: JSON.stringify({ day_of_week: dayIdx, start_time: start, end_time: end }),
+        });
+        setSavedMsg('Shift slot saved to your weekly schedule.');
+      }
+      await queryClient.invalidateQueries({ queryKey: ['worker-profile'] });
+    } finally {
+      setShiftBusy(null);
+    }
+  };
 
   const addLeave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -888,8 +938,101 @@ export const WorkerProfilePage: React.FC = () => {
               <Button type="submit" size="sm" variant="outline">Add</Button>
             </form>
           </div>
+
+          <div className="mt-4 border-t border-slate-100 pt-3">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Trade Certificates &amp; ID Proofs</p>
+              <Badge tone={profile.verification_status === 'verified' ? 'green' : 'amber'}>
+                {profile.verification_status === 'verified' ? 'Verified' : 'Pending Review'}
+              </Badge>
+            </div>
+            {(profile.certificates || []).length === 0 ? (
+              <p className="mb-2 text-xs text-slate-500">No documents uploaded yet. Upload a PDF, JPG, or PNG to speed up verification.</p>
+            ) : (
+              <ul className="mb-3 space-y-1.5 text-xs">
+                {(profile.certificates || []).map((c, idx) => (
+                  <li key={idx} className="flex items-center justify-between gap-2 rounded bg-[#FAF8F4] px-2.5 py-1.5">
+                    <span className="truncate font-medium text-[#1C1917]">{c.filename}</span>
+                    <a
+                      href={c.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="shrink-0 font-semibold text-[#14532D] hover:underline"
+                    >
+                      Preview
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-[#14532D]/40 bg-emerald-50/40 px-3 py-1.5 text-xs font-semibold text-[#14532D] transition-colors hover:bg-emerald-50">
+              <span>{certUploading ? 'Uploading...' : '+ Upload Certificate / ID'}</span>
+              <input
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg,.webp"
+                onChange={handleCertUpload}
+                disabled={certUploading}
+                className="hidden"
+              />
+            </label>
+          </div>
         </Card>
       </div>
+
+      {/* Weekly Availability Shift Grid */}
+      <Card className="mt-6">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-display text-base font-semibold text-[#1C1917]">Weekly Availability Shift Grid</h3>
+            <p className="text-xs text-[#57534E]">Click any shift to toggle when customers can book you. Saved directly to the database.</p>
+          </div>
+          <Badge tone="blue">{(profile.availability_slots || []).filter((s) => s.is_active).length} active shifts</Badge>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[540px] border-separate border-spacing-1.5 text-center text-xs">
+            <thead>
+              <tr>
+                <th className="w-28 text-left text-[11px] font-bold uppercase tracking-wider text-stone-500">Shift</th>
+                {SHIFT_DAYS.map((d) => (
+                  <th key={d} className="text-[11px] font-bold uppercase tracking-wider text-stone-600">{d}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {SHIFT_WINDOWS.map((win) => (
+                <tr key={win.key}>
+                  <td className="pr-2 text-left">
+                    <p className="font-semibold text-[#1C1917]">{win.label}</p>
+                    <p className="text-[10px] text-stone-500">{win.range}</p>
+                  </td>
+                  {SHIFT_DAYS.map((_, dayIdx) => {
+                    const active = (profile.availability_slots || []).some(
+                      (s) => s.day_of_week === dayIdx && s.start_time === win.start && s.end_time === win.end && s.is_active
+                    );
+                    const cellKey = `${dayIdx}-${win.start}-${win.end}`;
+                    return (
+                      <td key={cellKey}>
+                        <button
+                          type="button"
+                          disabled={shiftBusy === cellKey}
+                          onClick={() => toggleShift(dayIdx, win.start, win.end)}
+                          className={`w-full rounded-lg border py-2 text-[11px] font-semibold transition-all disabled:opacity-50 ${
+                            active
+                              ? 'border-[#14532D] bg-[#14532D] text-white shadow-sm hover:bg-[#166534]'
+                              : 'border-stone-200 bg-[#FAF8F4] text-stone-500 hover:border-[#16A34A] hover:text-[#14532D]'
+                          }`}
+                        >
+                          {shiftBusy === cellKey ? '…' : active ? 'Open' : 'Off'}
+                        </button>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
 
       {/* Zero-Penalty Leave / Time-Off Dates */}
       <Card className="mt-6">

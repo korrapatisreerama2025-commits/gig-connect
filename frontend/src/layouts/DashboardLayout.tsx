@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -31,55 +31,84 @@ import { useAuth } from '../contexts/AuthContext';
 import { useI18n } from '../contexts/I18nContext';
 import { apiRequest } from '../services/api';
 import { ThemeToggle } from '../components/ThemeToggle';
+import { CommandItem, CommandPalette } from '../components/CommandPalette';
 import { NotificationItem } from '../types';
 import { Lang } from '../utils/i18n';
 
 interface NavEntry {
   to: string;
-  label: string;
+  labelKey: string;
   icon: React.ReactNode;
   end?: boolean;
 }
 
 const ROLE_NAV: Record<string, NavEntry[]> = {
   customer: [
-    { to: '/customer', label: 'Overview', icon: <LayoutDashboard className="h-4 w-4" />, end: true },
-    { to: '/customer/services', label: 'Find Services', icon: <Search className="h-4 w-4" /> },
-    { to: '/customer/request', label: 'New Request & AI Quote', icon: <Sparkles className="h-4 w-4" /> },
-    { to: '/customer/bookings', label: 'My Bookings', icon: <CalendarCheck className="h-4 w-4" /> },
-    { to: '/customer/profile', label: 'Profile & Favorites', icon: <UserCheck className="h-4 w-4" /> },
+    { to: '/customer', labelKey: 'nav_overview', icon: <LayoutDashboard className="h-4 w-4" />, end: true },
+    { to: '/customer/services', labelKey: 'nav_find_services', icon: <Search className="h-4 w-4" /> },
+    { to: '/customer/request', labelKey: 'nav_new_request', icon: <Sparkles className="h-4 w-4" /> },
+    { to: '/customer/bookings', labelKey: 'nav_my_bookings', icon: <CalendarCheck className="h-4 w-4" /> },
+    { to: '/customer/profile', labelKey: 'nav_profile_favs', icon: <UserCheck className="h-4 w-4" /> },
   ],
   worker: [
-    { to: '/worker', label: 'Overview', icon: <LayoutDashboard className="h-4 w-4" />, end: true },
-    { to: '/worker/offers', label: 'Job Offers', icon: <Briefcase className="h-4 w-4" /> },
-    { to: '/worker/jobs', label: 'My Jobs & Proof', icon: <CalendarCheck className="h-4 w-4" /> },
-    { to: '/worker/assessments', label: 'Skill Assessments', icon: <Award className="h-4 w-4" /> },
-    { to: '/worker/learning', label: 'Skill-Gap & Learning', icon: <BookOpen className="h-4 w-4" /> },
-    { to: '/worker/welfare', label: 'Equity & Welfare', icon: <Scale className="h-4 w-4" /> },
-    { to: '/worker/profile', label: 'Skills & Availability', icon: <Wrench className="h-4 w-4" /> },
+    { to: '/worker', labelKey: 'nav_overview', icon: <LayoutDashboard className="h-4 w-4" />, end: true },
+    { to: '/worker/offers', labelKey: 'nav_job_offers', icon: <Briefcase className="h-4 w-4" /> },
+    { to: '/worker/jobs', labelKey: 'nav_my_jobs', icon: <CalendarCheck className="h-4 w-4" /> },
+    { to: '/worker/assessments', labelKey: 'nav_assessments', icon: <Award className="h-4 w-4" /> },
+    { to: '/worker/learning', labelKey: 'nav_learning', icon: <BookOpen className="h-4 w-4" /> },
+    { to: '/worker/welfare', labelKey: 'nav_equity_welfare', icon: <Scale className="h-4 w-4" /> },
+    { to: '/worker/profile', labelKey: 'nav_skills_avail', icon: <Wrench className="h-4 w-4" /> },
   ],
   admin: [
-    { to: '/admin', label: 'Overview', icon: <LayoutDashboard className="h-4 w-4" />, end: true },
-    { to: '/admin/verifications', label: 'Verifications & Users', icon: <Users className="h-4 w-4" /> },
-    { to: '/admin/bookings', label: 'Bookings & Categories', icon: <CalendarCheck className="h-4 w-4" /> },
-    { to: '/admin/equity', label: 'Equity Audit', icon: <Scale className="h-4 w-4" /> },
-    { to: '/admin/welfare', label: 'Welfare Early-Warning', icon: <ShieldAlert className="h-4 w-4" /> },
-    { to: '/admin/disputes', label: 'Disputes & Evidence', icon: <ShieldCheck className="h-4 w-4" /> },
-    { to: '/admin/demand', label: 'Locality Demand', icon: <MapPin className="h-4 w-4" /> },
-    { to: '/admin/learning', label: 'Assessments & Learning', icon: <BookOpen className="h-4 w-4" /> },
-    { to: '/admin/audit-logs', label: 'Audit Logs & Reports', icon: <FileSpreadsheet className="h-4 w-4" /> },
+    { to: '/admin', labelKey: 'nav_overview', icon: <LayoutDashboard className="h-4 w-4" />, end: true },
+    { to: '/admin/verifications', labelKey: 'nav_verifications', icon: <Users className="h-4 w-4" /> },
+    { to: '/admin/bookings', labelKey: 'nav_admin_bookings', icon: <CalendarCheck className="h-4 w-4" /> },
+    { to: '/admin/equity', labelKey: 'nav_equity_audit', icon: <Scale className="h-4 w-4" /> },
+    { to: '/admin/welfare', labelKey: 'nav_welfare_warn', icon: <ShieldAlert className="h-4 w-4" /> },
+    { to: '/admin/disputes', labelKey: 'nav_disputes', icon: <ShieldCheck className="h-4 w-4" /> },
+    { to: '/admin/demand', labelKey: 'nav_demand', icon: <MapPin className="h-4 w-4" /> },
+    { to: '/admin/learning', labelKey: 'nav_admin_learning', icon: <BookOpen className="h-4 w-4" /> },
+    { to: '/admin/audit-logs', labelKey: 'nav_audit_logs', icon: <FileSpreadsheet className="h-4 w-4" /> },
   ],
 };
 
 export const DashboardLayout: React.FC = () => {
   const { user, logout } = useAuth();
-  const { lang, setLang } = useI18n();
+  const { lang, setLang, t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [dismissedBannerId, setDismissedBannerId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const commandItems = useMemo<CommandItem[]>(() => {
+    if (!user) return [];
+    const roleNav = (ROLE_NAV[user.role] || []).map((n) => ({
+      id: n.to,
+      label: t(n.labelKey),
+      group: user.role === 'admin' ? t('portal_admin') : user.role === 'worker' ? t('portal_worker') : t('portal_customer'),
+      to: n.to,
+      icon: n.icon,
+    }));
+    const quick: CommandItem[] = [
+      { id: 'pub-home', label: t('home'), hint: '/', group: 'Public', to: '/', icon: <Handshake className="h-4 w-4" /> },
+      { id: 'pub-services', label: t('nav_services'), hint: '/services', group: 'Public', to: '/services', icon: <Wrench className="h-4 w-4" /> },
+    ];
+    return [...roleNav, ...quick];
+  }, [user, t]);
 
   const { data: notifData } = useQuery<{ unread_count: number; items: NotificationItem[] }>({
     queryKey: ['notifications'],
@@ -91,7 +120,7 @@ export const DashboardLayout: React.FC = () => {
   if (!user) return null;
   const navItems = ROLE_NAV[user.role] || [];
   const roleLabel =
-    user.role === 'admin' ? 'Cooperative Admin' : user.role === 'worker' ? 'Worker Portal' : 'Customer Portal';
+    user.role === 'admin' ? t('portal_admin') : user.role === 'worker' ? t('portal_worker') : t('portal_customer');
 
   const currentNav = navItems.find((n) =>
     n.end ? location.pathname === n.to : location.pathname.startsWith(n.to)
@@ -122,7 +151,7 @@ export const DashboardLayout: React.FC = () => {
       </div>
 
       <div className="px-4 pt-5 pb-2 text-[10px] font-semibold uppercase tracking-widest text-emerald-300/60">
-        Workspace
+        {t('workspace')}
       </div>
 
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
@@ -141,7 +170,7 @@ export const DashboardLayout: React.FC = () => {
             }
           >
             {item.icon}
-            <span className="truncate">{item.label}</span>
+            <span className="truncate">{t(item.labelKey)}</span>
           </NavLink>
         ))}
       </nav>
@@ -161,7 +190,7 @@ export const DashboardLayout: React.FC = () => {
           className="flex w-full items-center justify-center gap-2 rounded-lg border border-emerald-700/70 py-2 text-xs font-medium text-emerald-100 transition-colors hover:bg-emerald-800/70 hover:text-white"
         >
           <LogOut className="h-3.5 w-3.5" />
-          Sign Out
+          {t('sign_out')}
         </button>
       </div>
     </div>
@@ -194,16 +223,28 @@ export const DashboardLayout: React.FC = () => {
               {currentNav && (
                 <>
                   <ChevronRight className="hidden h-3.5 w-3.5 text-slate-400 sm:inline" />
-                  <span className="font-semibold text-[#0F172A]">{currentNav.label}</span>
+                  <span className="font-semibold text-[#0F172A]">{t(currentNav.labelKey)}</span>
                 </>
               )}
             </div>
           </div>
 
           <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              className="hidden items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-500 transition-colors hover:border-[#14532D]/40 hover:text-[#14532D] sm:inline-flex"
+              title="Open Quick Jump (Ctrl+K)"
+            >
+              <Search className="h-3.5 w-3.5" />
+              <span>{t('quick_jump')}</span>
+              <kbd className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-500">
+                Ctrl+K
+              </kbd>
+            </button>
             <ThemeToggle />
             <span className="hidden rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 sm:inline-flex">
-              Demo Data
+              {t('demo_data')}
             </span>
 
             <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5">
@@ -239,18 +280,18 @@ export const DashboardLayout: React.FC = () => {
               {notifOpen && (
                 <div className="absolute right-0 mt-2 w-80 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
                   <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-                    <span className="text-sm font-semibold text-[#0F172A]">Notifications</span>
+                    <span className="text-sm font-semibold text-[#0F172A]">{t('notifications')}</span>
                     <button
                       onClick={handleMarkAllRead}
                       className="flex items-center gap-1 text-xs font-medium text-[#14532D] hover:underline"
                     >
                       <CheckCheck className="h-3.5 w-3.5" />
-                      Mark all read
+                      {t('mark_all_read')}
                     </button>
                   </div>
                   <div className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
                     {(notifData?.items || []).length === 0 ? (
-                      <p className="p-6 text-center text-xs text-slate-500">All caught up! No notifications.</p>
+                      <p className="p-6 text-center text-xs text-slate-500">{t('all_caught_up')}</p>
                     ) : (
                       (notifData?.items || []).slice(0, 10).map((n) => (
                         <button
@@ -293,7 +334,7 @@ export const DashboardLayout: React.FC = () => {
             return (
               <div className="mb-5 flex items-start justify-between gap-3 rounded-xl border border-amber-200 bg-[#FEF3C7]/75 px-4 py-3 text-sm text-[#78350F]">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#B45309]">Cooperative Announcement</p>
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#B45309]">{t('announcement_label')}</p>
                   <p className="mt-0.5 font-semibold text-[#1C1917]">{latestAnn.title}</p>
                   <p className="text-xs text-[#57534E]">{latestAnn.message}</p>
                 </div>
@@ -311,6 +352,7 @@ export const DashboardLayout: React.FC = () => {
           <Outlet />
         </main>
       </div>
+      <CommandPalette items={commandItems} open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>
   );
 };

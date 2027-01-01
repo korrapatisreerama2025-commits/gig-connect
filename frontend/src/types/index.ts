@@ -61,6 +61,13 @@ export interface Worker {
   portfolio_items: { title: string; year?: number }[];
   profile_completion: number;
   skills: WorkerSkill[];
+  availability_slots?: {
+    id: string;
+    day_of_week: number;
+    start_time: string;
+    end_time: string;
+    is_active: boolean;
+  }[];
   reviews?: { id: string; rating: number; comment: string; created_at: string }[];
 }
 

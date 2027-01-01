@@ -298,6 +298,7 @@ def list_all_users(
             ),
             "verification_status": u.worker_profile.verification_status if u.worker_profile else None,
             "worker_profile_id": u.worker_profile.id if u.worker_profile else None,
+            "certificates": (u.worker_profile.certificates or []) if u.worker_profile else [],
             "created_at": u.created_at.isoformat() if u.created_at else None,
         }
         for u in users

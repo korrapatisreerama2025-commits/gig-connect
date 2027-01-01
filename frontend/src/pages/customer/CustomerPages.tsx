@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CalendarCheck,
   CheckCircle2,
+  Columns3,
   Download,
   Heart,
   LocateFixed,
@@ -14,6 +15,7 @@ import {
   Sparkles,
   Star,
   Upload,
+  X,
 } from 'lucide-react';
 import { apiRequest } from '../../services/api';
 import { useAuth } from '../../contexts/AuthContext';
@@ -133,6 +135,16 @@ export const CustomerServicesPage: React.FC = () => {
   const [locLoading, setLocLoading] = useState(false);
   const [locError, setLocError] = useState('');
   const [profileWorker, setProfileWorker] = useState<Worker | null>(null);
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [compareOpen, setCompareOpen] = useState(false);
+
+  const toggleCompare = (workerId: string) => {
+    setCompareIds((prev) => {
+      if (prev.includes(workerId)) return prev.filter((id) => id !== workerId);
+      if (prev.length >= 3) return prev;
+      return [...prev, workerId];
+    });
+  };
 
   const openWorkerProfile = async (workerId: string) => {
     const detail = await apiRequest<Worker>(`/workers/${workerId}`);
@@ -184,6 +196,9 @@ export const CustomerServicesPage: React.FC = () => {
   });
 
   const workers = data?.items || [];
+  const compareWorkers = workers.filter((w) => compareIds.includes(w.id));
+  const lowestRate = compareWorkers.length > 0 ? Math.min(...compareWorkers.map((w) => w.hourly_rate)) : null;
+  const highestRating = compareWorkers.length > 0 ? Math.max(...compareWorkers.map((w) => w.rating_avg || 0)) : null;
   const mapPoints = [
     ...(userCoords
       ? [
@@ -353,9 +368,23 @@ export const CustomerServicesPage: React.FC = () => {
                   {w.locality} • {w.experience_years} yrs exp • {w.completed_jobs} jobs done
                 </p>
               </div>
-              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
                 <span className="text-sm font-bold text-[#14532D]">₹{w.hourly_rate}/hr</span>
-                <div className="flex gap-2">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => toggleCompare(w.id)}
+                    disabled={!compareIds.includes(w.id) && compareIds.length >= 3}
+                    title={compareIds.includes(w.id) ? 'Remove from comparison' : compareIds.length >= 3 ? 'Compare up to 3 workers' : 'Add to side-by-side comparison'}
+                    className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                      compareIds.includes(w.id)
+                        ? 'border-[#14532D] bg-[#14532D] text-white'
+                        : 'border-slate-200 bg-white text-slate-600 hover:border-[#14532D] hover:text-[#14532D]'
+                    }`}
+                  >
+                    <Columns3 className="h-3 w-3" />
+                    {compareIds.includes(w.id) ? 'Added' : 'Compare'}
+                  </button>
                   <Button size="sm" variant="outline" onClick={() => openWorkerProfile(w.id)}>
                     Profile
                   </Button>
@@ -444,6 +473,174 @@ export const CustomerServicesPage: React.FC = () => {
             </div>
           </div>
         )}
+      </Modal>
+
+      {/* Sticky Bottom Worker Comparison Tray */}
+      {compareWorkers.length > 0 && (
+        <div className="fixed bottom-5 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#14532D]/25 bg-[#14532D] px-4 py-3 text-white shadow-xl">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold">
+              <Columns3 className="h-4 w-4 text-amber-300" />
+              Compare ({compareWorkers.length}/3):
+            </span>
+            {compareWorkers.map((cw) => (
+              <span
+                key={cw.id}
+                className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-medium"
+              >
+                {cw.full_name.split(' ')[0]}
+                <button
+                  type="button"
+                  onClick={() => toggleCompare(cw.id)}
+                  className="rounded-full p-0.5 hover:bg-white/20"
+                  aria-label={`Remove ${cw.full_name}`}
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setCompareIds([])}
+              className="text-xs font-medium text-emerald-100 hover:text-white hover:underline"
+            >
+              Clear
+            </button>
+            <button
+              type="button"
+              onClick={() => setCompareOpen(true)}
+              className="rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-bold text-[#14532D] transition-colors hover:bg-amber-300"
+            >
+              Compare Side-by-Side
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Side-by-Side Worker Comparison Modal */}
+      <Modal
+        open={compareOpen && compareWorkers.length > 0}
+        title={`Compare Workers (${compareWorkers.length})`}
+        onClose={() => setCompareOpen(false)}
+      >
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[480px] border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-stone-200">
+                <th className="w-28 py-2.5 pr-3 text-[11px] font-bold uppercase tracking-wider text-stone-500">Attribute</th>
+                {compareWorkers.map((cw) => (
+                  <th key={cw.id} className="px-2 py-2.5 align-top">
+                    <div className="flex items-start justify-between gap-1">
+                      <div>
+                        <p className="text-sm font-bold text-[#0F172A]">{cw.full_name}</p>
+                        <p className="text-[11px] font-normal text-slate-500">{cw.headline}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => toggleCompare(cw.id)}
+                        className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                        aria-label={`Remove ${cw.full_name}`}
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100 text-[#44403C]">
+              <tr>
+                <td className="py-2.5 pr-3 font-semibold text-stone-600">Hourly Rate</td>
+                {compareWorkers.map((cw) => (
+                  <td key={cw.id} className="px-2 py-2.5">
+                    <span className={`tabular-nums text-sm font-bold ${cw.hourly_rate === lowestRate && compareWorkers.length > 1 ? 'text-[#16A34A]' : 'text-[#14532D]'}`}>
+                      ₹{cw.hourly_rate}/hr
+                    </span>
+                    {cw.hourly_rate === lowestRate && compareWorkers.length > 1 && (
+                      <span className="ml-1.5 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">Lowest</span>
+                    )}
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <td className="py-2.5 pr-3 font-semibold text-stone-600">Rating</td>
+                {compareWorkers.map((cw) => (
+                  <td key={cw.id} className="px-2 py-2.5">
+                    <span className="inline-flex items-center gap-1 font-semibold text-amber-700">
+                      <Star className="h-3 w-3 fill-amber-400 text-amber-500" />
+                      {cw.rating_avg || 'New'} ({cw.rating_count})
+                    </span>
+                    {(cw.rating_avg || 0) === highestRating && (highestRating || 0) > 0 && compareWorkers.length > 1 && (
+                      <span className="ml-1.5 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">Top</span>
+                    )}
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <td className="py-2.5 pr-3 font-semibold text-stone-600">Verification</td>
+                {compareWorkers.map((cw) => (
+                  <td key={cw.id} className="px-2 py-2.5"><StatusBadge status={cw.verification_status} /></td>
+                ))}
+              </tr>
+              <tr>
+                <td className="py-2.5 pr-3 font-semibold text-stone-600">Availability</td>
+                {compareWorkers.map((cw) => (
+                  <td key={cw.id} className="px-2 py-2.5">
+                    {cw.is_available ? <Badge tone="green">Available</Badge> : <Badge tone="slate">Busy / Offline</Badge>}
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <td className="py-2.5 pr-3 font-semibold text-stone-600">Locality</td>
+                {compareWorkers.map((cw) => (
+                  <td key={cw.id} className="px-2 py-2.5">
+                    {cw.locality}
+                    {cw.distance_km != null && <span className="block text-[10px] text-sky-700">{cw.distance_km} km away</span>}
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <td className="py-2.5 pr-3 font-semibold text-stone-600">Experience</td>
+                {compareWorkers.map((cw) => (
+                  <td key={cw.id} className="px-2 py-2.5 tabular-nums">{cw.experience_years} yrs • {cw.completed_jobs} jobs</td>
+                ))}
+              </tr>
+              <tr>
+                <td className="py-2.5 pr-3 font-semibold text-stone-600">Skills</td>
+                {compareWorkers.map((cw) => (
+                  <td key={cw.id} className="px-2 py-2.5">
+                    <div className="flex flex-wrap gap-1">
+                      {cw.skills.map((s) => (
+                        <span key={s.id} className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-700">
+                          {s.skill_name}
+                        </span>
+                      ))}
+                    </div>
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <td className="pt-3 pr-3" />
+                {compareWorkers.map((cw) => (
+                  <td key={cw.id} className="px-2 pt-3">
+                    <Button
+                      size="sm"
+                      className="w-full"
+                      onClick={() => {
+                        setCompareOpen(false);
+                        navigate(`/customer/request?worker=${cw.id}&category=${cw.skills[0]?.category_id || ''}`);
+                      }}
+                    >
+                      Book {cw.full_name.split(' ')[0]}
+                    </Button>
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </Modal>
     </div>
   );
