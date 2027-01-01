@@ -35,6 +35,7 @@ import {
 import { LocalityMap } from '../../components/LocalityMap';
 import { VoiceSearchButton } from '../../components/VoiceSearchButton';
 import { BookingCalendar } from '../../components/BookingCalendar';
+import { DetectedLocation, detectBrowserLocation } from '../../utils/location';
 
 /* ---------------- Customer Overview ---------------- */
 export const CustomerOverview: React.FC = () => {
@@ -131,6 +132,7 @@ export const CustomerServicesPage: React.FC = () => {
   const [locality, setLocality] = useState('');
   const [availableOnly, setAvailableOnly] = useState(params.get('available') === '1');
   const [userCoords, setUserCoords] = useState<{ lat: number; lon: number } | null>(null);
+  const [detectedLoc, setDetectedLoc] = useState<DetectedLocation | null>(null);
   const [radiusKm, setRadiusKm] = useState('');
   const [locLoading, setLocLoading] = useState(false);
   const [locError, setLocError] = useState('');
@@ -156,29 +158,19 @@ export const CustomerServicesPage: React.FC = () => {
     queryFn: () => apiRequest('/services/categories'),
   });
 
-  const handleDetectLocation = () => {
+  const handleDetectLocation = async () => {
     setLocError('');
-    if (!navigator.geolocation) {
-      setLocError('Geolocation is not supported by your browser.');
-      return;
-    }
     setLocLoading(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setUserCoords({ lat: pos.coords.latitude, lon: pos.coords.longitude });
-        setLocality('');
-        setLocLoading(false);
-      },
-      (err) => {
-        setLocError(
-          err.code === err.PERMISSION_DENIED
-            ? 'Location permission denied. Please allow location access or choose a locality manually.'
-            : 'Unable to detect your location right now.'
-        );
-        setLocLoading(false);
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
+    try {
+      const loc = await detectBrowserLocation();
+      setDetectedLoc(loc);
+      setUserCoords({ lat: loc.lat, lon: loc.lon });
+      setLocality('');
+    } catch (err: any) {
+      setLocError(err?.message || 'Unable to detect your location right now.');
+    } finally {
+      setLocLoading(false);
+    }
   };
 
   const queryStr = new URLSearchParams({
@@ -203,8 +195,8 @@ export const CustomerServicesPage: React.FC = () => {
     ...(userCoords
       ? [
           {
-            label: 'You are here',
-            sublabel: `${userCoords.lat.toFixed(4)}, ${userCoords.lon.toFixed(4)}`,
+            label: detectedLoc ? `You are in ${detectedLoc.area}` : 'You are here',
+            sublabel: detectedLoc ? detectedLoc.displayLabel : `${userCoords.lat.toFixed(4)}, ${userCoords.lon.toFixed(4)}`,
             lat: userCoords.lat,
             lon: userCoords.lon,
             color: '#0284C7',
@@ -304,12 +296,13 @@ export const CustomerServicesPage: React.FC = () => {
                 <option value="100">Within 100 km</option>
               </select>
               <Badge tone="blue">
-                GPS: {userCoords.lat.toFixed(3)}, {userCoords.lon.toFixed(3)} (sorted nearest first)
+                {detectedLoc ? `${detectedLoc.displayLabel}` : `${userCoords.lat.toFixed(3)}, ${userCoords.lon.toFixed(3)}`} (sorted nearest first)
               </Badge>
               <button
                 type="button"
                 onClick={() => {
                   setUserCoords(null);
+                  setDetectedLoc(null);
                   setRadiusKm('');
                 }}
                 className="text-xs font-medium text-slate-500 hover:text-slate-800 hover:underline"
@@ -320,6 +313,36 @@ export const CustomerServicesPage: React.FC = () => {
           )}
           {locError && <span className="text-xs font-medium text-red-600">{locError}</span>}
         </div>
+
+        {detectedLoc && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50/70 px-3.5 py-2.5 text-xs text-sky-900">
+            <div>
+              <p className="font-semibold">
+                <MapPin className="mr-1 inline h-3.5 w-3.5 text-sky-700" />
+                Showing results relevant to <span className="underline">{detectedLoc.displayLabel}</span>
+                {detectedLoc.matchedSeedLocality && ` (matched Hyderabad zone: ${detectedLoc.matchedSeedLocality})`}
+              </p>
+              <p className="mt-0.5 text-[11px] text-sky-800">
+                {(() => {
+                  const within25 = workers.filter((w) => w.distance_km != null && w.distance_km <= 25).length;
+                  const within5 = workers.filter((w) => w.distance_km != null && w.distance_km <= 5).length;
+                  if (within25 > 0) {
+                    return `${within5} workers within 5 km · ${within25} within 25 km · sorted nearest first.`;
+                  }
+                  return `Demo worker records are currently seeded in Hyderabad. Workers below are sorted nearest to ${detectedLoc.area}.`;
+                })()}
+              </p>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => navigate(`/customer/request?locality=${encodeURIComponent(detectedLoc.area)}`)}
+            >
+              Request Service in {detectedLoc.area}
+            </Button>
+          </div>
+        )}
       </Card>
 
       {mapPoints.length > 0 && (
@@ -660,7 +683,7 @@ export const CustomerNewRequestPage: React.FC = () => {
   const [categoryId, setCategoryId] = useState(params.get('category') || '');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [locality, setLocality] = useState('Madhapur');
+  const [locality, setLocality] = useState(params.get('locality') || 'Madhapur');
   const [address, setAddress] = useState('');
   const [scheduledDate, setScheduledDate] = useState(
     new Date(Date.now() + 86400000 * 2).toISOString().split('T')[0]

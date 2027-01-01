@@ -9,6 +9,7 @@ import {
   Droplets,
   Hammer,
   Leaf,
+  LocateFixed,
   MapPin,
   Paintbrush,
   Scale,
@@ -25,6 +26,7 @@ import { Button } from '../../components/ui';
 import { CardSlideshow } from '../../components/CardSlideshow';
 import { ScrollProgressBar, ScrollReveal } from '../../components/ScrollReveal';
 import { FallingPetals } from '../../components/FallingPetals';
+import { DetectedLocation, detectBrowserLocation } from '../../utils/location';
 
 const ICON_MAP: Record<string, React.ReactNode> = {
   zap: <Zap className="h-5 w-5" />,
@@ -137,6 +139,20 @@ export const LandingPage: React.FC = () => {
   const { t } = useI18n();
   const { user } = useAuth();
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [detectedLoc, setDetectedLoc] = useState<DetectedLocation | null>(null);
+  const [locBusy, setLocBusy] = useState(false);
+
+  const handleDetectHomeLoc = async () => {
+    setLocBusy(true);
+    try {
+      const loc = await detectBrowserLocation();
+      setDetectedLoc(loc);
+    } catch {
+      // Keep default copy if permission denied
+    } finally {
+      setLocBusy(false);
+    }
+  };
   const { data: categories = [] } = useQuery<ServiceCategory[]>({
     queryKey: ['public-categories'],
     queryFn: () => apiRequest('/services/categories'),
@@ -344,9 +360,24 @@ export const LandingPage: React.FC = () => {
             autoPlayMs={4800}
             keyExtractor={(cat) => cat.id}
             action={
-              <Link to="/services" className="hidden items-center gap-1 text-sm font-semibold text-[#14532D] hover:underline sm:inline-flex">
-                All services <ArrowRight className="h-4 w-4" />
-              </Link>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleDetectHomeLoc}
+                  disabled={locBusy}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-[#FAF8F4] px-3 py-1.5 text-xs font-semibold text-[#14532D] transition-colors hover:border-[#14532D]/40 hover:bg-emerald-50 disabled:opacity-60"
+                >
+                  <LocateFixed className={`h-3.5 w-3.5 ${locBusy ? 'animate-spin' : ''}`} />
+                  {locBusy
+                    ? 'Detecting...'
+                    : detectedLoc
+                    ? `Near ${detectedLoc.displayLabel}`
+                    : 'Detect My Location'}
+                </button>
+                <Link to="/services" className="hidden items-center gap-1 text-sm font-semibold text-[#14532D] hover:underline sm:inline-flex">
+                  All services <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
             }
             renderItem={(cat) => (
               <Link to={user ? `/customer/services?category=${cat.id}` : '/login'} className="block h-full">
