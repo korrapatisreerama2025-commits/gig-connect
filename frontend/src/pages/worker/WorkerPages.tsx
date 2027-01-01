@@ -673,6 +673,40 @@ export const WorkerLearningPage: React.FC = () => {
 export const WorkerWelfarePage: React.FC = () => {
   const { data: equity } = useQuery<any>({ queryKey: ['worker-equity'], queryFn: () => apiRequest('/analytics/equity') });
   const { data: welfare } = useQuery<any>({ queryKey: ['worker-welfare'], queryFn: () => apiRequest('/welfare/alerts') });
+  const { data: bookings = [] } = useQuery<Booking[]>({ queryKey: ['bookings'], queryFn: () => apiRequest('/bookings') });
+
+  const completedJobs = bookings.filter((b) => b.status === 'COMPLETED');
+  const totalEarned = completedJobs.reduce((sum, b) => sum + (b.agreed_amount || 0), 0);
+  const byCategory = Object.values(
+    completedJobs.reduce<Record<string, { category: string; count: number; total: number }>>((acc, b) => {
+      const cat = b.category_name || 'Local Service';
+      if (!acc[cat]) acc[cat] = { category: cat, count: 0, total: 0 };
+      acc[cat].count += 1;
+      acc[cat].total += b.agreed_amount || 0;
+      return acc;
+    }, {})
+  );
+
+  const exportEarningsCsv = () => {
+    const header = ['Reference', 'Date', 'Title', 'Category', 'Locality', 'Amount (INR)', 'Status'];
+    const rows = completedJobs.map((b) => [
+      b.reference_code,
+      b.scheduled_date,
+      `"${(b.title || '').replace(/"/g, '""')}"`,
+      `"${(b.category_name || '').replace(/"/g, '""')}"`,
+      `"${(b.locality || '').replace(/"/g, '""')}"`,
+      String(b.agreed_amount || 0),
+      b.status,
+    ]);
+    const csv = [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `gig-connect-earnings-${new Date().toISOString().slice(0, 7)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div>
@@ -684,6 +718,64 @@ export const WorkerWelfarePage: React.FC = () => {
           <StatCard label="Avg Peer Offers" value={equity.average_offers_per_worker} icon={<CheckCircle2 className="h-5 w-5" />} accent="emerald" />
         </div>
       )}
+
+      {/* Printable Cooperative Earnings Statement */}
+      <Card className="mb-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-3">
+          <div>
+            <h3 className="font-display text-base font-semibold text-[#1C1917]">Cooperative Earnings Statement</h3>
+            <p className="text-xs text-[#57534E]">
+              Live summary from your completed bookings • Total Earned: <strong className="text-[#14532D]">₹{totalEarned.toLocaleString('en-IN')}</strong> ({completedJobs.length} completed)
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="outline" onClick={exportEarningsCsv} disabled={completedJobs.length === 0}>
+              Export CSV
+            </Button>
+            <Button size="sm" onClick={() => window.print()}>
+              Print / Save PDF
+            </Button>
+          </div>
+        </div>
+        {completedJobs.length === 0 ? (
+          <p className="text-xs text-slate-500">No completed jobs recorded yet. Completed jobs will appear automatically in your monthly statement.</p>
+        ) : (
+          <div className="space-y-4">
+            <div className="flex flex-wrap gap-2">
+              {byCategory.map((c) => (
+                <span key={c.category} className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-1.5 text-xs font-medium text-[#14532D]">
+                  {c.category}: <strong>{c.count}</strong> job{c.count > 1 ? 's' : ''} · <strong>₹{c.total.toLocaleString('en-IN')}</strong>
+                </span>
+              ))}
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[520px] text-left text-xs">
+                <thead className="border-b border-stone-200 text-[11px] uppercase text-stone-500">
+                  <tr>
+                    <th className="py-2 pr-3">Ref</th>
+                    <th className="py-2 pr-3">Date</th>
+                    <th className="py-2 pr-3">Job</th>
+                    <th className="py-2 pr-3">Locality</th>
+                    <th className="py-2 text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-100 text-stone-700">
+                  {completedJobs.map((b) => (
+                    <tr key={b.id}>
+                      <td className="py-2 pr-3 font-mono text-[11px] text-stone-500">{b.reference_code}</td>
+                      <td className="py-2 pr-3 tabular-nums">{b.scheduled_date}</td>
+                      <td className="py-2 pr-3 font-medium text-[#1C1917]">{b.title}</td>
+                      <td className="py-2 pr-3">{b.locality}</td>
+                      <td className="py-2 text-right tabular-nums font-semibold text-[#14532D]">₹{(b.agreed_amount || 0).toLocaleString('en-IN')}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </Card>
+
       <AlertBanner tone="info" className="mb-4">{welfare?.disclaimer}</AlertBanner>
       <div className="space-y-3">
         {(welfare?.items || []).length === 0 ? (

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -82,6 +82,14 @@ export const DashboardLayout: React.FC = () => {
   const [notifOpen, setNotifOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [dismissedBannerId, setDismissedBannerId] = useState<string | null>(null);
+  const [desktopNotifs, setDesktopNotifs] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('gig_connect_desktop_notifs') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const lastUnreadRef = useRef<number>(0);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -116,6 +124,39 @@ export const DashboardLayout: React.FC = () => {
     refetchInterval: 20000,
     enabled: !!user,
   });
+
+  useEffect(() => {
+    const unread = notifData?.unread_count || 0;
+    if (
+      desktopNotifs &&
+      typeof window !== 'undefined' &&
+      'Notification' in window &&
+      Notification.permission === 'granted' &&
+      unread > lastUnreadRef.current &&
+      lastUnreadRef.current > 0
+    ) {
+      const latest = notifData?.items?.find((n) => !n.is_read);
+      if (latest) {
+        new Notification(latest.title, { body: latest.message, icon: '/icon.svg' });
+      }
+    }
+    lastUnreadRef.current = unread;
+  }, [notifData, desktopNotifs]);
+
+  const toggleDesktopNotifs = async () => {
+    if (typeof window === 'undefined' || !('Notification' in window)) return;
+    if (desktopNotifs) {
+      setDesktopNotifs(false);
+      localStorage.setItem('gig_connect_desktop_notifs', '0');
+      return;
+    }
+    const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+    if (perm === 'granted') {
+      setDesktopNotifs(true);
+      localStorage.setItem('gig_connect_desktop_notifs', '1');
+      new Notification('GIG CONNECT', { body: 'Desktop alerts enabled for offers and booking updates.', icon: '/icon.svg' });
+    }
+  };
 
   if (!user) return null;
   const navItems = ROLE_NAV[user.role] || [];
@@ -281,13 +322,29 @@ export const DashboardLayout: React.FC = () => {
                 <div className="absolute right-0 mt-2 w-80 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
                   <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
                     <span className="text-sm font-semibold text-[#0F172A]">{t('notifications')}</span>
-                    <button
-                      onClick={handleMarkAllRead}
-                      className="flex items-center gap-1 text-xs font-medium text-[#14532D] hover:underline"
-                    >
-                      <CheckCheck className="h-3.5 w-3.5" />
-                      {t('mark_all_read')}
-                    </button>
+                    <div className="flex items-center gap-2.5">
+                      {typeof window !== 'undefined' && 'Notification' in window && (
+                        <button
+                          type="button"
+                          onClick={toggleDesktopNotifs}
+                          className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                            desktopNotifs
+                              ? 'border-emerald-300 bg-emerald-50 text-[#14532D]'
+                              : 'border-slate-200 bg-slate-50 text-slate-500 hover:text-slate-800'
+                          }`}
+                          title="Toggle native browser desktop notifications"
+                        >
+                          {desktopNotifs ? 'Alerts ON' : 'Alerts OFF'}
+                        </button>
+                      )}
+                      <button
+                        onClick={handleMarkAllRead}
+                        className="flex items-center gap-1 text-xs font-medium text-[#14532D] hover:underline"
+                      >
+                        <CheckCheck className="h-3.5 w-3.5" />
+                        {t('mark_all_read')}
+                      </button>
+                    </div>
                   </div>
                   <div className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
                     {(notifData?.items || []).length === 0 ? (

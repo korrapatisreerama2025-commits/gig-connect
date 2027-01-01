@@ -36,6 +36,8 @@ import { LocalityMap } from '../../components/LocalityMap';
 import { VoiceSearchButton } from '../../components/VoiceSearchButton';
 import { BookingCalendar } from '../../components/BookingCalendar';
 import { DetectedLocation, detectBrowserLocation } from '../../utils/location';
+import { BeforeAfterSlider } from '../../components/BeforeAfterSlider';
+import { PhotoAnnotator } from '../../components/PhotoAnnotator';
 
 /* ---------------- Customer Overview ---------------- */
 export const CustomerOverview: React.FC = () => {
@@ -700,26 +702,59 @@ export const CustomerNewRequestPage: React.FC = () => {
   const [err, setErr] = useState('');
   const [reqCoords, setReqCoords] = useState<{ lat: number; lon: number } | null>(null);
   const [detecting, setDetecting] = useState(false);
-
-  const handleDetectReqLocation = () => {
-    setErr('');
-    if (!navigator.geolocation) {
-      setErr('Geolocation is not supported in this browser.');
-      return;
+  const [photoPins, setPhotoPins] = useState<{ xPct: number; yPct: number }[]>([]);
+  const DRAFT_KEY = 'gig_connect_request_draft';
+  const [savedDraft, setSavedDraft] = useState<any>(() => {
+    try {
+      const raw = localStorage.getItem('gig_connect_request_draft');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
     }
+  });
+
+  React.useEffect(() => {
+    if (!title && !description && !address) return;
+    const payload = { categoryId, title, description, locality, address, scheduledDate, scheduledTime, urgency };
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [categoryId, title, description, locality, address, scheduledDate, scheduledTime, urgency]);
+
+  const restoreDraft = () => {
+    if (!savedDraft) return;
+    if (savedDraft.categoryId) setCategoryId(savedDraft.categoryId);
+    if (savedDraft.title) setTitle(savedDraft.title);
+    if (savedDraft.description) setDescription(savedDraft.description);
+    if (savedDraft.locality) setLocality(savedDraft.locality);
+    if (savedDraft.address) setAddress(savedDraft.address);
+    if (savedDraft.scheduledDate) setScheduledDate(savedDraft.scheduledDate);
+    if (savedDraft.scheduledTime) setScheduledTime(savedDraft.scheduledTime);
+    if (savedDraft.urgency) setUrgency(savedDraft.urgency);
+    setSavedDraft(null);
+    setMsg('Saved request draft restored.');
+  };
+
+  const discardDraft = () => {
+    localStorage.removeItem(DRAFT_KEY);
+    setSavedDraft(null);
+  };
+
+  const handleDetectReqLocation = async () => {
+    setErr('');
     setDetecting(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setReqCoords({ lat: pos.coords.latitude, lon: pos.coords.longitude });
-        setMsg(`Location detected (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}). Matching will prioritize nearby workers.`);
-        setDetecting(false);
-      },
-      () => {
-        setErr('Could not detect your location. Please allow permission or select your locality manually.');
-        setDetecting(false);
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
+    try {
+      const loc = await detectBrowserLocation();
+      setReqCoords({ lat: loc.lat, lon: loc.lon });
+      setLocality(loc.matchedSeedLocality || loc.area);
+      setMsg(`Location detected: ${loc.displayLabel}. Matching will prioritize nearby workers.`);
+    } catch (e: any) {
+      setErr(e?.message || 'Could not detect your location. Please allow permission or select your locality manually.');
+    } finally {
+      setDetecting(false);
+    }
   };
 
   const handleGenerateQuote = async () => {
@@ -781,13 +816,17 @@ export const CustomerNewRequestPage: React.FC = () => {
     setBusy(true);
     try {
       const chosen = matches.find((m) => m.worker_id === selectedWorkerId);
+      const pinNote =
+        photoPins.length > 0
+          ? `\n\n[Photo markers: ${photoPins.map((p, i) => `#${i + 1} (${p.xPct}%, ${p.yPct}%)`).join(', ')}]`
+          : '';
       const b = await apiRequest<Booking>('/bookings', {
         method: 'POST',
         body: JSON.stringify({
           category_id: categoryId,
           worker_id: selectedWorkerId || null,
           title: title || 'Service Request',
-          description,
+          description: `${description}${pinNote}`,
           locality,
           address,
           scheduled_date: scheduledDate,
@@ -797,6 +836,7 @@ export const CustomerNewRequestPage: React.FC = () => {
           matching_explanation: chosen?.explanation || '',
         }),
       });
+      localStorage.removeItem(DRAFT_KEY);
       queryClient.invalidateQueries({ queryKey: ['bookings'] });
       navigate(`/customer/bookings/${b.id}`);
     } catch (e: any) {
@@ -814,6 +854,18 @@ export const CustomerNewRequestPage: React.FC = () => {
       />
       {err && <AlertBanner tone="error" className="mb-4">{err}</AlertBanner>}
       {msg && <AlertBanner tone="info" className="mb-4">{msg}</AlertBanner>}
+      {savedDraft && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-2.5 text-xs text-[#78350F]">
+          <span>
+            <strong>Saved draft found:</strong> {savedDraft.title || 'Untitled request'}
+            {savedDraft.locality ? ` · ${savedDraft.locality}` : ''}
+          </span>
+          <div className="flex items-center gap-2">
+            <Button type="button" size="sm" variant="outline" onClick={discardDraft}>Discard</Button>
+            <Button type="button" size="sm" onClick={restoreDraft}>Restore Draft</Button>
+          </div>
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-5">
         <Card className="lg:col-span-3">
@@ -885,6 +937,7 @@ export const CustomerNewRequestPage: React.FC = () => {
                 <Upload className="h-3.5 w-3.5" /> Reference Photo (Optional, JPEG/PNG/WebP ≤ 5MB)
               </label>
               <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setImageFile(e.target.files?.[0] || null)} className="text-xs text-slate-600" />
+              {imageFile && <PhotoAnnotator file={imageFile} onPinsChange={setPhotoPins} />}
             </div>
 
             <div className="flex flex-wrap gap-2 pt-2">
@@ -1311,13 +1364,21 @@ export const CustomerBookingDetailPage: React.FC = () => {
             <Card>
               <h3 className="mb-3 text-sm font-bold text-[#0F172A]">Proof of Completed Work</h3>
               {booking.proofs!.map((p) => (
-                <div key={p.id} className="space-y-2 text-sm">
+                <div key={p.id} className="space-y-3 text-sm">
                   <p className="text-slate-700">{p.completion_notes || 'No notes provided.'}</p>
-                  <div className="flex flex-wrap gap-2">
-                    {[...p.before_image_urls, ...p.after_image_urls].map((u) => (
-                      <img key={u} src={u} alt="Proof" className="h-24 w-24 rounded-lg border object-cover" />
-                    ))}
-                  </div>
+                  {p.before_image_urls.length > 0 && p.after_image_urls.length > 0 ? (
+                    <BeforeAfterSlider
+                      beforeUrl={p.before_image_urls[0]}
+                      afterUrl={p.after_image_urls[0]}
+                      height={220}
+                    />
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {[...p.before_image_urls, ...p.after_image_urls].map((u) => (
+                        <img key={u} src={u} alt="Proof" className="h-24 w-24 rounded-lg border object-cover" />
+                      ))}
+                    </div>
+                  )}
                 </div>
               ))}
             </Card>
