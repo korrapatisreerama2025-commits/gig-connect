@@ -38,6 +38,7 @@ import {
 } from '../../components/ui';
 import { LocalityMap } from '../../components/LocalityMap';
 import { DemoWalkthrough } from '../../components/DemoWalkthrough';
+import { MatchingWeightSimulator } from '../../components/MatchingWeightSimulator';
 
 const CHART_COLORS = ['#14532D', '#16A34A', '#F59E0B', '#0EA5E9', '#64748B', '#10B981'];
 
@@ -301,6 +302,8 @@ export const AdminEquityPage: React.FC = () => {
           </tbody>
         </table>
       </Card>
+
+      <MatchingWeightSimulator />
     </div>
   );
 };
