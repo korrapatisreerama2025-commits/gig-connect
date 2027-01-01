@@ -10,8 +10,19 @@ import {
   ShieldAlert,
   Star,
   Upload,
+  Volume2,
 } from 'lucide-react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { apiRequest } from '../../services/api';
+import { useI18n } from '../../contexts/I18nContext';
 import { Booking, ServiceCategory, Worker } from '../../types';
 import {
   AlertBanner,
@@ -41,6 +52,10 @@ export const WorkerOverview: React.FC = () => {
   const { data: bookings = [] } = useQuery<Booking[]>({
     queryKey: ['bookings'],
     queryFn: () => apiRequest('/bookings'),
+  });
+  const { data: equity } = useQuery<any>({
+    queryKey: ['worker-equity'],
+    queryFn: () => apiRequest('/analytics/equity'),
   });
 
   if (isLoading || !profile) return <LoadingState />;
@@ -101,6 +116,30 @@ export const WorkerOverview: React.FC = () => {
           </AlertBanner>
         </Card>
       </div>
+
+      {/* Cooperative Earnings & Completed Jobs Chart */}
+      {(equity?.monthly_trend || []).length > 0 && (
+        <Card className="mt-6">
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <h3 className="font-display text-base font-semibold text-[#1C1917]">Cooperative Earnings &amp; Job Trend</h3>
+              <p className="text-xs text-[#57534E]">Monthly recorded cooperative activity (demonstration history).</p>
+            </div>
+            <Badge tone="green">Fairness: {equity.fairness_index_percent}%</Badge>
+          </div>
+          <div className="h-60">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={equity.monthly_trend}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e7e5e4" />
+                <XAxis dataKey="period" tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} />
+                <Tooltip />
+                <Bar dataKey="earnings" name="Earnings (₹)" fill="#14532D" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+      )}
     </div>
   );
 };
@@ -108,11 +147,25 @@ export const WorkerOverview: React.FC = () => {
 /* ---------------- Worker Job Offers ---------------- */
 export const WorkerOffersPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const { lang } = useI18n();
   const { data: offers = [], isLoading } = useQuery<any[]>({
     queryKey: ['worker-offers'],
     queryFn: () => apiRequest('/offers/mine'),
   });
   const [notice, setNotice] = useState('');
+
+  const speakOffer = (o: any) => {
+    if (!('speechSynthesis' in window)) {
+      setNotice('Text-to-speech is not supported in this browser.');
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(
+      `${o.title}. Category: ${o.category_name}. Locality: ${o.locality}. Date: ${o.scheduled_date} at ${o.scheduled_time}. Offered pay: rupees ${o.offered_amount}.`
+    );
+    utter.lang = lang === 'te' ? 'te-IN' : lang === 'hi' ? 'hi-IN' : lang === 'ta' ? 'ta-IN' : 'en-IN';
+    window.speechSynthesis.speak(utter);
+  };
 
   const respond = async (offerId: string, action: 'accept' | 'decline') => {
     await apiRequest(`/offers/${offerId}/respond`, {
@@ -141,9 +194,17 @@ export const WorkerOffersPage: React.FC = () => {
             <Card key={o.id}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-base font-semibold text-[#0F172A]">{o.title}</h3>
                     <StatusBadge status={o.status} />
+                    <button
+                      type="button"
+                      onClick={() => speakOffer(o)}
+                      title="Read job offer aloud"
+                      className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-[#FAF8F4] px-2.5 py-0.5 text-[11px] font-medium text-[#14532D] transition-colors hover:bg-emerald-50"
+                    >
+                      <Volume2 className="h-3.5 w-3.5" /> Read aloud
+                    </button>
                   </div>
                   <p className="mt-1 text-xs text-slate-500">
                     {o.reference_code} • {o.category_name} • {o.locality} • {o.scheduled_date} at {o.scheduled_time}

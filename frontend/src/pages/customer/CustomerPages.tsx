@@ -821,7 +821,17 @@ export const CustomerBookingsPage: React.FC = () => {
                   <td className="px-4 py-3 font-semibold">₹{b.agreed_amount}</td>
                   <td className="px-4 py-3"><StatusBadge status={b.status} /></td>
                   <td className="px-4 py-3 text-right">
-                    <Link to={`/customer/bookings/${b.id}`} className="text-xs font-semibold text-[#14532D] hover:underline">Manage →</Link>
+                    <div className="flex items-center justify-end gap-3">
+                      {b.status === 'COMPLETED' && (
+                        <Link
+                          to={`/customer/request?category=${b.category_id}${b.worker_id ? `&worker=${b.worker_id}` : ''}`}
+                          className="text-xs font-semibold text-[#B45309] hover:underline"
+                        >
+                          Book Again
+                        </Link>
+                      )}
+                      <Link to={`/customer/bookings/${b.id}`} className="text-xs font-semibold text-[#14532D] hover:underline">Manage →</Link>
+                    </div>
                   </td>
                 </tr>
               ))}
